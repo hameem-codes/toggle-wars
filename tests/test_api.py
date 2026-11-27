@@ -1,6 +1,6 @@
 import pytest
 from unittest.mock import MagicMock
-from app import create_app, converted_uids
+from app import create_app, converted_uids, converted_lock
 
 VALID_UID = "12345678-1234-5678-1234-567812345678"
 INVALID_UID = "invalid-uid-not-uuid"
@@ -8,15 +8,16 @@ INVALID_UID = "invalid-uid-not-uuid"
 
 @pytest.fixture(autouse=True)
 def clear_converted_uids():
-    converted_uids.clear()
+    with converted_lock:
+        converted_uids.clear()
     yield
-    converted_uids.clear()
+    with converted_lock:
+        converted_uids.clear()
 
 
 @pytest.fixture
 def mock_flagsmith():
     mock_client = MagicMock()
-    # Mock get_experiment_flag to return a flag object with variant 'ghost_text'
     mock_flag = MagicMock()
     mock_flag.variant = "ghost_text"
     mock_flag.value = "ghost_text"
@@ -32,15 +33,20 @@ def client(mock_flagsmith):
         yield test_client
 
 
-def test_valid_uid_returns_allowed_variant(client, mock_flagsmith):
-    response = client.get(f"/api/variant?uid={VALID_UID}")
-    assert response.status_code == 200
-    data = response.get_json()
-    assert data["variant"] in ["ghost_text", "slash_menu"]
-    mock_flagsmith.get_experiment_flag.assert_called_once_with(
-        feature_name="ai_ui_variant",
-        identifier=VALID_UID,
-    )
+def test_consistent_variant_assignment_across_repeated_requests(client, mock_flagsmith):
+    """Verify that the same UUID consistently receives the assigned variant across repeated calls."""
+    res1 = client.get(f"/api/variant?uid={VALID_UID}")
+    assert res1.status_code == 200
+    assert res1.get_json() == {"variant": "ghost_text"}
+
+    res2 = client.get(f"/api/variant?uid={VALID_UID}")
+    assert res2.status_code == 200
+    assert res2.get_json() == {"variant": "ghost_text"}
+
+    assert mock_flagsmith.get_experiment_flag.call_count == 2
+    for call in mock_flagsmith.get_experiment_flag.call_args_list:
+        assert call.kwargs["identifier"] == VALID_UID
+        assert call.kwargs["feature_name"] == "ai_ui_variant"
 
 
 def test_invalid_uid_returns_400(client):
@@ -59,32 +65,46 @@ def test_unknown_event_returns_400(client):
     assert response.get_json() == {"error": "unknown_event"}
 
 
-def test_valid_event_forwarded_and_deduped(client, mock_flagsmith):
-    # First acceptance call forwards to Flagsmith SDK
-    response = client.post("/api/event", json={"uid": VALID_UID, "event": "ai_suggestion_accepted"})
-    assert response.status_code == 204
+def test_primary_acceptance_event_forwarded_only_once_per_uuid(client, mock_flagsmith):
+    """Verify primary acceptance event is forwarded to Flagsmith exactly once per UUID."""
+    # First acceptance forwards event
+    res1 = client.post("/api/event", json={"uid": VALID_UID, "event": "ai_suggestion_accepted"})
+    assert res1.status_code == 204
     mock_flagsmith.track_event.assert_called_once_with(
         event="ai_suggestion_accepted",
         identifier=VALID_UID,
     )
 
-    # Second acceptance call with the same UID is deduplicated (not forwarded again)
+    # Subsequent acceptances for the same UUID are deduplicated and not forwarded again
     mock_flagsmith.track_event.reset_mock()
-    response_dup = client.post("/api/event", json={"uid": VALID_UID, "event": "ai_suggestion_accepted"})
-    assert response_dup.status_code == 204
+    res2 = client.post("/api/event", json={"uid": VALID_UID, "event": "ai_suggestion_accepted"})
+    assert res2.status_code == 204
     mock_flagsmith.track_event.assert_not_called()
 
 
-def test_first_ai_used_event_supported(client, mock_flagsmith):
-    response = client.post("/api/event", json={"uid": VALID_UID, "event": "first_ai_used"})
-    assert response.status_code == 204
+def test_legacy_or_unknown_event_cannot_block_primary_metric(client, mock_flagsmith):
+    """Verify that a legacy event (first_ai_used) or unknown event does not suppress subsequent primary conversion."""
+    # Legacy event is rejected and NOT added to converted registry
+    res_legacy = client.post("/api/event", json={"uid": VALID_UID, "event": "first_ai_used"})
+    assert res_legacy.status_code == 400
+    assert res_legacy.get_json() == {"error": "unknown_event"}
+    mock_flagsmith.track_event.assert_not_called()
+
+    # Subsequent primary metric event succeeds and is forwarded
+    res_primary = client.post("/api/event", json={"uid": VALID_UID, "event": "ai_suggestion_accepted"})
+    assert res_primary.status_code == 204
     mock_flagsmith.track_event.assert_called_once_with(
-        event="first_ai_used",
+        event="ai_suggestion_accepted",
         identifier=VALID_UID,
     )
 
 
-def test_flagsmith_unavailable_returns_502():
+def test_flagsmith_unavailable_is_deterministic_without_env_key(monkeypatch):
+    """Verify 502 responses are deterministic when Flagsmith is unavailable, regardless of local .env."""
+    monkeypatch.delenv("FLAGSMITH_SERVER_KEY", raising=False)
+    monkeypatch.delenv("FLAGSMITH_ENVIRONMENT_KEY", raising=False)
+
+    # Passing client=None explicitly creates app with no Flagsmith client
     app = create_app(client=None)
     app.config["TESTING"] = True
     with app.test_client() as test_client:

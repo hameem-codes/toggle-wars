@@ -1,6 +1,7 @@
 import os
 import uuid
 import logging
+import threading
 from flask import Flask, request, jsonify
 from dotenv import load_dotenv
 from flagsmith import Flagsmith
@@ -12,11 +13,15 @@ logger = logging.getLogger(__name__)
 
 FLAG_NAME = "ai_ui_variant"
 ALLOWED_VARIANTS = {"ghost_text", "slash_menu"}
-ALLOWED_EVENTS = {"ai_suggestion_accepted", "first_ai_used"}
+PRIMARY_EVENT = "ai_suggestion_accepted"
 
 # Best-effort in-memory deduplication of UIDs already converted.
+# Protected by a lock to ensure thread-safety within the process.
 # Note: Resets on application restart. The frontend also dedupes via localStorage.
 converted_uids = set()
+converted_lock = threading.Lock()
+
+_DEFAULT_CLIENT = object()
 
 
 def is_valid_uuid(val: str) -> bool:
@@ -46,9 +51,12 @@ def get_flagsmith_client():
         return None
 
 
-def create_app(client=None):
+def create_app(client=_DEFAULT_CLIENT):
     app = Flask(__name__, static_folder="static", static_url_path="")
-    app.flagsmith_client = client if client is not None else get_flagsmith_client()
+    if client is _DEFAULT_CLIENT:
+        app.flagsmith_client = get_flagsmith_client()
+    else:
+        app.flagsmith_client = client
 
     @app.route("/")
     def index():
@@ -77,7 +85,6 @@ def create_app(client=None):
                 feature_name=FLAG_NAME,
                 identifier=uid,
             )
-            # Variant key from experiment or feature value
             variant_val = flag.variant or flag.value
             if variant_val not in ALLOWED_VARIANTS:
                 logger.error(f"Invalid flag variant returned: {variant_val}")
@@ -106,23 +113,29 @@ def create_app(client=None):
         if not is_valid_uuid(uid):
             return jsonify({"error": "invalid_uid"}), 400
 
-        if event not in ALLOWED_EVENTS:
+        # Only ai_suggestion_accepted is allowed for the experiment primary metric.
+        # Legacy or other events are rejected and do not affect conversion deduplication.
+        if event != PRIMARY_EVENT:
             return jsonify({"error": "unknown_event"}), 400
 
-        # Prevent duplicate first-acceptance event tracking
-        if uid in converted_uids:
-            logger.info(f"UID {uid} already converted; deduplicated.")
-            return ("", 204)
+        # Fast-path check for already converted UID
+        with converted_lock:
+            if uid in converted_uids:
+                logger.info(f"UID {uid} already converted; deduplicated.")
+                return ("", 204)
 
         if not app.flagsmith_client:
             return jsonify({"error": "flagsmith_unavailable"}), 502
 
         try:
-            app.flagsmith_client.track_event(
-                event=event,
-                identifier=uid,
-            )
-            converted_uids.add(uid)
+            with converted_lock:
+                if uid in converted_uids:
+                    return ("", 204)
+                app.flagsmith_client.track_event(
+                    event=event,
+                    identifier=uid,
+                )
+                converted_uids.add(uid)
             return ("", 204)
         except Exception as e:
             logger.error(f"Flagsmith track_event failed: {e}")
