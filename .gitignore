@@ -1,0 +1,14 @@
+# Virtual environments
+.venv/
+venv/
+
+# Python bytecode & cache
+__pycache__/
+*.pyc
+
+# Environment variables & secrets
+.env
+
+# Testing & coverage
+.pytest_cache/
+.coverage
