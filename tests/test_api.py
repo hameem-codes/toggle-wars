@@ -71,6 +71,51 @@ def test_slash_menu_variant_assignment(mock_flagsmith):
         assert res.get_json() == {"variant": "slash_menu"}
 
 
+def test_variant_prefers_value_when_variant_is_control(mock_flagsmith):
+    """Regression test: when flag.variant is 'control' and flag.value is 'ghost_text', return 'ghost_text'."""
+    mock_flag = MagicMock()
+    mock_flag.variant = "control"
+    mock_flag.value = "ghost_text"
+    mock_flagsmith.get_experiment_flag.return_value = mock_flag
+
+    app = create_app(client=mock_flagsmith)
+    app.config["TESTING"] = True
+    with app.test_client() as test_client:
+        res = test_client.get(f"/api/variant?uid={VALID_UID}")
+        assert res.status_code == 200
+        assert res.get_json() == {"variant": "ghost_text"}
+
+
+def test_variant_prefers_value_when_variant_is_treatment(mock_flagsmith):
+    """Regression test: when flag.variant is 'treatment' and flag.value is 'slash_menu', return 'slash_menu'."""
+    mock_flag = MagicMock()
+    mock_flag.variant = "treatment"
+    mock_flag.value = "slash_menu"
+    mock_flagsmith.get_experiment_flag.return_value = mock_flag
+
+    app = create_app(client=mock_flagsmith)
+    app.config["TESTING"] = True
+    with app.test_client() as test_client:
+        res = test_client.get(f"/api/variant?uid={VALID_UID}")
+        assert res.status_code == 200
+        assert res.get_json() == {"variant": "slash_menu"}
+
+
+def test_invalid_flag_config_returns_500(mock_flagsmith):
+    """Verify that when neither flag.value nor flag.variant matches allowed variants, 500 is returned."""
+    mock_flag = MagicMock()
+    mock_flag.variant = "unrecognized_variant"
+    mock_flag.value = "unrecognized_value"
+    mock_flagsmith.get_experiment_flag.return_value = mock_flag
+
+    app = create_app(client=mock_flagsmith)
+    app.config["TESTING"] = True
+    with app.test_client() as test_client:
+        res = test_client.get(f"/api/variant?uid={VALID_UID}")
+        assert res.status_code == 500
+        assert res.get_json() == {"error": "invalid_flag_config"}
+
+
 def test_invalid_uid_returns_400(client):
     response = client.get(f"/api/variant?uid={INVALID_UID}")
     assert response.status_code == 400

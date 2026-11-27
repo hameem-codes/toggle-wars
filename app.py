@@ -85,9 +85,19 @@ def create_app(client=_DEFAULT_CLIENT):
                 feature_name=FLAG_NAME,
                 identifier=uid,
             )
-            variant_val = flag.variant or flag.value
-            if variant_val not in ALLOWED_VARIANTS:
-                logger.error(f"Invalid flag variant returned: {variant_val}")
+            # Prefer the configured feature value (flag.value) when it matches our allowed UI variants;
+            # fall back to flag.variant (variation key/label) only if it matches.
+            variant_val = None
+            if getattr(flag, "value", None) in ALLOWED_VARIANTS:
+                variant_val = flag.value
+            elif getattr(flag, "variant", None) in ALLOWED_VARIANTS:
+                variant_val = flag.variant
+
+            if not variant_val:
+                logger.error(
+                    "Invalid flag configuration from Flagsmith. "
+                    f"flag.value={getattr(flag, 'value', None)!r}, flag.variant={getattr(flag, 'variant', None)!r}"
+                )
                 return jsonify({"error": "invalid_flag_config"}), 500
 
             return jsonify({"variant": variant_val}), 200
