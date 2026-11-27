@@ -75,7 +75,6 @@ def test_ghost_text_variant_flow(page: Page):
         body=json.dumps({"variant": "ghost_text"})
     ))
 
-    # Track /api/event calls
     event_requests = []
     page.on("request", lambda req: event_requests.append(req.post_data_json) if "/api/event" in req.url else None)
 
@@ -234,6 +233,123 @@ def test_slash_menu_variant_flow(page: Page):
     assert event_requests[0]["event"] == "ai_suggestion_accepted"
 
     page.screenshot(path=os.path.join(SCREENSHOTS_DIR, "scenario_c_slash_accepted.png"))
+
+
+def test_slash_menu_calculate_total_task_completion(page: Page):
+    """Regression Test 1: In slash_menu, typing calculate_total inserts total logic and NOT discount logic."""
+    page.route("**/api/variant*", lambda route: route.fulfill(
+        status=200,
+        content_type="application/json",
+        body=json.dumps({"variant": "slash_menu"})
+    ))
+
+    event_requests = []
+    page.on("request", lambda req: event_requests.append(req.post_data_json) if "/api/event" in req.url else None)
+
+    page.goto(BASE_URL)
+    page.wait_for_selector("#variantBadge.badge-slash")
+
+    textarea = page.locator("#editorTextarea")
+    textarea.click()
+    textarea.press("Control+a")
+    textarea.type("# Task: Calculate the total of all prices above 100\n\ndef calculate_total(prices):\n")
+
+    # Open slash menu
+    page.locator("#btnOpenSlash").click()
+    menu = page.locator("#slashMenu")
+    expect(menu).to_be_visible()
+
+    # Run Complete Function
+    page.locator(".slash-item[data-action='complete']").click()
+    page.wait_for_timeout(600)
+
+    val = textarea.input_value()
+    # MUST contain total logic
+    assert "total = 0" in val
+    assert "for price in prices:" in val
+    assert "if price > 100:" in val
+    assert "return total" in val
+
+    # MUST NOT contain discount logic
+    assert "discount_tier" not in val
+    assert "price * 0.8" not in val
+
+    # Assert exactly 1 event sent
+    assert len(event_requests) == 1
+    assert event_requests[0]["event"] == "ai_suggestion_accepted"
+
+    page.screenshot(path=os.path.join(SCREENSHOTS_DIR, "scenario_calculate_total_completion.png"))
+
+
+def test_ghost_text_calculate_total_and_greet_user_tasks(page: Page):
+    """Regression Test 2: In ghost_text, task changes update suggestion dynamically."""
+    page.route("**/api/variant*", lambda route: route.fulfill(
+        status=200,
+        content_type="application/json",
+        body=json.dumps({"variant": "ghost_text"})
+    ))
+
+    page.goto(BASE_URL)
+    page.wait_for_selector("#variantBadge.badge-ghost")
+
+    textarea = page.locator("#editorTextarea")
+    ghost_elem = page.locator("#editorHighlight .ghost-text")
+
+    # 1. Switch to calculate_total
+    textarea.click()
+    textarea.press("Control+a")
+    textarea.type("# Task: Calculate the total\ndef calculate_total(prices):\n")
+
+    # Ghost text must now suggest total logic, NOT discount
+    expect(ghost_elem).to_be_visible()
+    ghost_text = ghost_elem.text_content()
+    assert "for price in prices:" in ghost_text
+    assert "discount_tier" not in ghost_text
+
+    # 2. Switch to greet_user
+    textarea.press("Control+a")
+    textarea.type("def greet_user(name):\n")
+
+    # Ghost text must now suggest greeting logic
+    expect(ghost_elem).to_be_visible()
+    ghost_text_greet = ghost_elem.text_content()
+    assert "Hello, {name}!" in ghost_text_greet
+    assert "for price in prices:" not in ghost_text_greet
+    assert "discount_tier" not in ghost_text_greet
+
+    # 3. Accept greet_user
+    page.locator("#btnAcceptGhost").click()
+    expect(textarea).to_have_value(re.compile(r'return f"Hello, {name}!"'))
+
+
+def test_changing_task_resets_stale_accepted_state(page: Page):
+    """Regression Test 3: Changing the task invalidates old accepted state and presents new suggestion."""
+    page.route("**/api/variant*", lambda route: route.fulfill(
+        status=200,
+        content_type="application/json",
+        body=json.dumps({"variant": "ghost_text"})
+    ))
+
+    page.goto(BASE_URL)
+    page.wait_for_selector("#variantBadge.badge-ghost")
+
+    # Accept the initial discount task
+    page.locator("#btnAcceptGhost").click()
+    footer = page.locator("#footerControls")
+    expect(footer).to_contain_text("AI suggestion accepted")
+
+    # Change to a new task (calculate_total)
+    textarea = page.locator("#editorTextarea")
+    textarea.click()
+    textarea.press("Control+a")
+    textarea.type("def calculate_total(prices):\n")
+
+    # UI must NO LONGER claim accepted; a new suggestion must be active!
+    expect(footer).not_to_contain_text("AI suggestion accepted")
+    expect(footer).to_contain_text("Suggestion available for calculate_total")
+    ghost_elem = page.locator("#editorHighlight .ghost-text")
+    expect(ghost_elem).to_be_visible()
+    assert "for price in prices:" in ghost_elem.text_content()
 
 
 def test_new_user_resets_state_and_identity(page: Page):
