@@ -684,6 +684,7 @@
               <option value="greet_user">greet_user (User greeting)</option>
               <option value="multiply">multiply (Two numbers)</option>
             </select>
+            <span id="taskMismatchNotice" class="task-mismatch-notice" style="display: none; font-size: 0.72rem; color: #f59e0b; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.3); padding: 0.15rem 0.5rem; border-radius: 4px; margin-left: 0.4rem;"></span>
           </div>
         </div>
         <div class="editor-actions">
@@ -918,6 +919,7 @@ assert multiply(-2, 5) == -10
     let currentVariant = null;
     let isAccepted = false;
     let isDismissed = false;
+    let dismissedTaskKey = null;
     let lastDetectedTaskKey = null;
     let activeSlashIndex = 0;
 
@@ -928,28 +930,52 @@ assert multiply(-2, 5) == -10
     const taskSelector = document.getElementById("taskSelector");
 
     // --- Task Detection & Selection ---
-    function detectCurrentTask(code) {
-      if (!code) return TASK_COMPLETIONS.calculate_discount;
-      if (code.includes("calculate_total")) return TASK_COMPLETIONS.calculate_total;
-      if (code.includes("validate_email")) return TASK_COMPLETIONS.validate_email;
-      if (code.includes("greet_user")) return TASK_COMPLETIONS.greet_user;
-      if (code.includes("multiply")) return TASK_COMPLETIONS.multiply;
-      if (code.includes("calculate_discount")) return TASK_COMPLETIONS.calculate_discount;
-
-      // Generic function fallback
-      const match = code.match(/def\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*\((.*?)\):/);
-      if (match) {
-        const fnName = match[1];
+    function analyzeEditorCode(code) {
+      if (!code || !code.trim()) {
         return {
-          key: fnName,
-          name: fnName,
-          desc: `Implementation for ${fnName}`,
-          complete: `    # Implementation for ${fnName}\n    pass\n`,
-          explain: `    """\n    Explanation for ${fnName}.\n    """\n`,
-          tests: `\n# Tests for ${fnName}:\nassert ${fnName}() is not None\n`
+          isEmpty: true,
+          supportedTask: null,
+          unsupportedFunctionName: null,
+          isUnsupported: false
         };
       }
-      return TASK_COMPLETIONS.calculate_discount;
+
+      // 1. Check for supported task function definitions: def calculate_discount, def calculate_total, etc.
+      for (const key of Object.keys(TASK_COMPLETIONS)) {
+        const regex = new RegExp(`\\bdef\\s+${key}\\b`);
+        if (regex.test(code)) {
+          return {
+            isEmpty: false,
+            supportedTask: TASK_COMPLETIONS[key],
+            unsupportedFunctionName: null,
+            isUnsupported: false
+          };
+        }
+      }
+
+      // 2. Check for any unsupported function definition: def <fnName>(...)
+      const genericDefMatch = code.match(/\bdef\s+([a-zA-Z_][a-zA-Z0-9_]*)\b/);
+      if (genericDefMatch) {
+        const fnName = genericDefMatch[1];
+        return {
+          isEmpty: false,
+          supportedTask: null,
+          unsupportedFunctionName: fnName,
+          isUnsupported: true
+        };
+      }
+
+      // 3. Code has content, but no function definition (e.g. comments only, expressions)
+      return {
+        isEmpty: false,
+        supportedTask: null,
+        unsupportedFunctionName: null,
+        isUnsupported: false
+      };
+    }
+
+    function detectCurrentTask(code) {
+      return analyzeEditorCode(code).supportedTask;
     }
 
     function isTaskCompletedInCode(task, code) {
@@ -977,11 +1003,11 @@ assert multiply(-2, 5) == -10
       if (isDismissed) return false;
       if (isAccepted) return false;
 
-      const task = detectCurrentTask(textarea.value);
-      if (!task) return false;
+      const analysis = analyzeEditorCode(textarea.value);
+      if (!analysis.supportedTask || analysis.isUnsupported) return false;
 
-      // Available only if code does not already contain this task's implementation
-      return !isTaskCompletedInCode(task, textarea.value);
+      // Available only if code contains triggering function and does not already contain implementation
+      return !isTaskCompletedInCode(analysis.supportedTask, textarea.value);
     }
 
     // --- Identity Management ---
@@ -1005,6 +1031,7 @@ assert multiply(-2, 5) == -10
 
       isAccepted = false;
       isDismissed = false;
+      dismissedTaskKey = null;
       lastDetectedTaskKey = null;
 
       const selectedTask = TASK_COMPLETIONS[taskSelector.value] || TASK_COMPLETIONS.calculate_discount;
@@ -1024,22 +1051,42 @@ assert multiply(-2, 5) == -10
     // --- Editor Display & Line Numbers Sync ---
     function updateEditorDisplay() {
       const text = textarea.value;
-      const currentTask = detectCurrentTask(text);
+      const analysis = analyzeEditorCode(text);
+      const currentTask = analysis.supportedTask;
 
       // Invalidate dismiss and accepted state if user switches task context
-      if (currentTask && currentTask.key !== lastDetectedTaskKey) {
-        lastDetectedTaskKey = currentTask.key;
+      const currentKey = currentTask ? currentTask.key : (analysis.isUnsupported ? `unsupported_${analysis.unsupportedFunctionName}` : "none");
+      if (currentKey !== lastDetectedTaskKey) {
+        lastDetectedTaskKey = currentKey;
         isAccepted = false;
-        isDismissed = false;
+        // Invalidate dismissal state when context is genuinely replaced
+        if (dismissedTaskKey !== currentKey) {
+          isDismissed = false;
+          dismissedTaskKey = null;
+        }
         // Also sync task selector dropdown if matching known key
-        if (TASK_COMPLETIONS[currentTask.key] && taskSelector.value !== currentTask.key) {
+        if (currentTask && TASK_COMPLETIONS[currentTask.key] && taskSelector.value !== currentTask.key) {
           taskSelector.value = currentTask.key;
         }
       }
 
       // If user edits code so it no longer has the accepted completion, reset isAccepted
-      if (currentTask && !isTaskCompletedInCode(currentTask, text)) {
+      if (!currentTask || !isTaskCompletedInCode(currentTask, text)) {
         isAccepted = false;
+      }
+
+      // Update Task Mismatch Notice
+      const mismatchNotice = document.getElementById("taskMismatchNotice");
+      if (mismatchNotice) {
+        if (analysis.isUnsupported) {
+          mismatchNotice.textContent = `Notice: Editor has '${analysis.unsupportedFunctionName}', demo task is '${taskSelector.value}'`;
+          mismatchNotice.style.display = "inline-block";
+        } else if (currentTask && currentTask.key !== taskSelector.value) {
+          mismatchNotice.textContent = `Notice: Editor has '${currentTask.name}', selected task is '${taskSelector.value}'`;
+          mismatchNotice.style.display = "inline-block";
+        } else {
+          mismatchNotice.style.display = "none";
+        }
       }
 
       // Update Slash menu item labels for current task
@@ -1053,6 +1100,11 @@ assert multiply(-2, 5) == -10
         if (descComplete) descComplete.textContent = currentTask.desc;
         if (titleExplain) titleExplain.textContent = `📝 Explain ${currentTask.name}`;
         if (titleTests) titleTests.textContent = `🧪 Add Tests for ${currentTask.name}`;
+      } else if (analysis.isUnsupported) {
+        const titleComplete = document.getElementById("slashItemCompleteTitle");
+        const descComplete = document.getElementById("slashItemCompleteDesc");
+        if (titleComplete) titleComplete.textContent = `⚠️ Unsupported Task (${analysis.unsupportedFunctionName})`;
+        if (descComplete) descComplete.textContent = "Select a supported task to try AI completion";
       }
 
       // Sync Line Numbers
@@ -1087,6 +1139,7 @@ assert multiply(-2, 5) == -10
         textarea.value = task.starter;
         isAccepted = false;
         isDismissed = false;
+        dismissedTaskKey = null;
         lastDetectedTaskKey = task.key;
         hideSlashMenu();
         updateEditorDisplay();
@@ -1185,20 +1238,26 @@ assert multiply(-2, 5) == -10
     function renderGhostTextControls() {
       const footerControls = document.getElementById("footerControls");
       const hint = document.getElementById("editorStatusHint");
-      const currentTask = detectCurrentTask(textarea.value);
+      const analysis = analyzeEditorCode(textarea.value);
+      const currentTask = analysis.supportedTask;
 
       // Dedicated action button event listeners inside ghost card
       const btnAccept = document.getElementById("btnAcceptGhost");
       const btnDismiss = document.getElementById("btnDismissGhost");
       if (btnAccept) {
         btnAccept.onclick = () => {
-          if (currentTask) acceptSuggestion(currentTask.complete);
+          if (currentTask && hasGhostSuggestionAvailable()) {
+            acceptSuggestion(currentTask.complete);
+          }
         };
       }
       if (btnDismiss) {
         btnDismiss.onclick = () => {
-          isDismissed = true;
-          updateEditorDisplay();
+          if (currentTask) {
+            isDismissed = true;
+            dismissedTaskKey = currentTask.key;
+            updateEditorDisplay();
+          }
         };
       }
 
@@ -1208,10 +1267,23 @@ assert multiply(-2, 5) == -10
         return;
       }
 
-      if (isDismissed) {
+      // Bug 2: Show concise, honest message for unsupported tasks
+      if (analysis.isUnsupported) {
+        footerControls.innerHTML = `
+          <div class="ghost-hint-bar" style="color: #f59e0b;">
+            <span>⚠️</span>
+            <span id="unsupportedTaskMsg" style="font-weight: 500;">This task isn't supported in the demo yet. Select a supported task to try its AI completion.</span>
+          </div>
+        `;
+        if (hint) hint.textContent = `Unsupported task (${escapeHtml(analysis.unsupportedFunctionName)})`;
+        return;
+      }
+
+      // Restore dismissed suggestion ONLY when its original context is still valid
+      if (isDismissed && currentTask && dismissedTaskKey === currentTask.key && !isTaskCompletedInCode(currentTask, textarea.value)) {
         footerControls.innerHTML = `
           <div class="ghost-hint-bar">
-            <span style="color: var(--text-muted);">Suggestion dismissed</span>
+            <span style="color: var(--text-muted);">Suggestion dismissed for ${escapeHtml(currentTask.name)}</span>
             <button id="btnRestoreGhost" class="btn btn-subtle" style="font-size: 0.75rem; padding: 0.2rem 0.5rem;">
               Restore suggestion
             </button>
@@ -1222,6 +1294,7 @@ assert multiply(-2, 5) == -10
         if (btnRestore) {
           btnRestore.onclick = () => {
             isDismissed = false;
+            dismissedTaskKey = null;
             updateEditorDisplay();
           };
         }
@@ -1247,11 +1320,32 @@ assert multiply(-2, 5) == -10
     function renderSlashMenuControls() {
       const footerControls = document.getElementById("footerControls");
       const hint = document.getElementById("editorStatusHint");
-      const currentTask = detectCurrentTask(textarea.value);
+      const analysis = analyzeEditorCode(textarea.value);
+      const currentTask = analysis.supportedTask;
 
       if (isAccepted) {
         footerControls.innerHTML = `<span style="color: var(--success); font-size: 0.8rem; font-weight: 500;">✓ AI suggestion accepted and inserted.</span>`;
         if (hint) hint.textContent = "✓ AI suggestion accepted";
+        return;
+      }
+
+      if (analysis.isUnsupported) {
+        footerControls.innerHTML = `
+          <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
+            <button id="btnOpenSlash" class="btn btn-primary" style="padding: 0.25rem 0.65rem; font-size: 0.75rem;">
+              ⚡ Open /ai Menu
+            </button>
+            <span id="unsupportedTaskMsg" style="color: #f59e0b; font-size: 0.78rem; font-weight: 500;">
+              ⚠️ This task isn't supported in the demo yet. Select a supported task to try its AI completion.
+            </span>
+          </div>
+        `;
+        if (hint) hint.textContent = `Unsupported task (${escapeHtml(analysis.unsupportedFunctionName)})`;
+
+        const btnOpen = document.getElementById("btnOpenSlash");
+        if (btnOpen) {
+          btnOpen.onclick = openSlashMenu;
+        }
         return;
       }
 
@@ -1276,7 +1370,12 @@ assert multiply(-2, 5) == -10
         item.onclick = () => {
           const actionKey = item.getAttribute("data-action");
           hideSlashMenu();
-          const task = detectCurrentTask(textarea.value);
+          const currentAnalysis = analyzeEditorCode(textarea.value);
+          if (currentAnalysis.isUnsupported || !currentAnalysis.supportedTask) {
+            showToast("This task isn't supported in the demo yet. Select a supported task to try its AI completion.");
+            return;
+          }
+          const task = currentAnalysis.supportedTask;
           const codeToInsert = task[actionKey] || task.complete;
           triggerActionWithThinking(codeToInsert);
         };
@@ -1318,6 +1417,12 @@ assert multiply(-2, 5) == -10
 
     // --- Genuine Acceptance & Conversion Tracking ---
     async function acceptSuggestion(code) {
+      const analysis = analyzeEditorCode(textarea.value);
+      if (!analysis.supportedTask || analysis.isUnsupported || !code || code.includes("pass")) {
+        console.warn("Blocked acceptance: no valid supported task or completion is empty/unsupported.");
+        return;
+      }
+
       // Clean /ai marker if typed
       let currentVal = textarea.value;
       if (currentVal.includes("/ai")) {
@@ -1379,9 +1484,14 @@ assert multiply(-2, 5) == -10
         } else if (e.key === "Enter") {
           e.preventDefault();
           hideSlashMenu();
+          const currentAnalysis = analyzeEditorCode(textarea.value);
+          if (currentAnalysis.isUnsupported || !currentAnalysis.supportedTask) {
+            showToast("This task isn't supported in the demo yet. Select a supported task to try its AI completion.");
+            return;
+          }
           const selectedItem = items[activeSlashIndex];
           const actionKey = selectedItem ? selectedItem.getAttribute("data-action") : "complete";
-          const task = detectCurrentTask(textarea.value);
+          const task = currentAnalysis.supportedTask;
           const codeToInsert = task[actionKey] || task.complete;
           triggerActionWithThinking(codeToInsert);
           return;
@@ -1392,12 +1502,12 @@ assert multiply(-2, 5) == -10
         }
       }
 
-      // 2. Ghost Text Tab Acceptance
+      // 2. Ghost Text Tab Acceptance (ONLY if valid suggestion is available)
       if (e.key === "Tab" && hasGhostSuggestionAvailable()) {
         e.preventDefault();
-        const task = detectCurrentTask(textarea.value);
-        if (task) {
-          acceptSuggestion(task.complete);
+        const analysis = analyzeEditorCode(textarea.value);
+        if (analysis.supportedTask) {
+          acceptSuggestion(analysis.supportedTask.complete);
           return;
         }
       }
@@ -1405,9 +1515,13 @@ assert multiply(-2, 5) == -10
       // 3. Ghost Text Escape Dismissal
       if (e.key === "Escape" && hasGhostSuggestionAvailable()) {
         e.preventDefault();
-        isDismissed = true;
-        updateEditorDisplay();
-        return;
+        const analysis = analyzeEditorCode(textarea.value);
+        if (analysis.supportedTask) {
+          isDismissed = true;
+          dismissedTaskKey = analysis.supportedTask.key;
+          updateEditorDisplay();
+          return;
+        }
       }
 
       // 4. Sensible Indentation on Tab when NO suggestion is available

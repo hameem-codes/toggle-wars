@@ -485,3 +485,195 @@ def test_new_user_resets_state_and_identity(page: Page):
 
     assert initial_uid != new_uid
     expect(page.locator("#footerControls")).not_to_contain_text("AI suggestion accepted")
+
+
+def test_suggestion_lifecycle_on_clearing_and_deleting(page: Page):
+    """Bug 1 Regression Tests:
+    - Clear the editor while suggestion is visible -> panel hidden, stale suggestion invalidated.
+    - Delete the triggering function -> suggestion hidden.
+    - Select all and replace the code -> suggestion hidden.
+    - Switch the selected task while a suggestion is visible -> suggestion updates.
+    - Press Tab after suggestion invalidated -> indents 4 spaces, no acceptance, no event.
+    - Restore a dismissed suggestion only when its original context is still valid.
+    """
+    page.route("**/api/variant*", lambda route: route.fulfill(
+        status=200,
+        content_type="application/json",
+        body=json.dumps({"variant": "ghost_text"})
+    ))
+
+    event_requests = []
+    page.on("request", lambda req: event_requests.append(req.post_data_json) if "/api/event" in req.url else None)
+
+    page.goto(BASE_URL)
+    page.wait_for_selector("#variantBadge.badge-ghost")
+
+    ghost_elem = page.locator("#editorHighlight .ghost-text")
+    textarea = page.locator("#editorTextarea")
+    footer = page.locator("#footerControls")
+
+    # 1. Suggestion visible on initial load
+    expect(ghost_elem).to_be_visible()
+
+    # 2. Clear editor completely
+    textarea.click()
+    textarea.press("Control+a")
+    textarea.press("Backspace")
+    assert textarea.input_value() == ""
+
+    # Suggestion must be hidden
+    expect(ghost_elem).not_to_be_visible()
+    expect(footer).not_to_contain_text("Suggestion available")
+
+    # 3. Press Tab while invalidated -> indents 4 spaces, does not accept or emit event
+    textarea.press("Tab")
+    assert textarea.input_value() == "    "
+    assert len(event_requests) == 0
+
+    # 4. Select all and replace with code without triggering function
+    textarea.press("Control+a")
+    textarea.type("x = 42\ny = 100\n")
+    expect(ghost_elem).not_to_be_visible()
+    assert len(event_requests) == 0
+
+    # 5. Type triggering function -> suggestion appears
+    textarea.press("Control+a")
+    textarea.type("# Discount task\ndef calculate_discount(price, discount_tier):\n")
+    expect(ghost_elem).to_be_visible()
+
+    # 6. Delete only the triggering function line
+    textarea.press("Control+a")
+    textarea.type("# Discount task comment only\n")
+    expect(ghost_elem).not_to_be_visible()
+
+    # 7. Switch selected task via dropdown while typing
+    selector = page.locator("#taskSelector")
+    selector.select_option("calculate_total")
+    expect(ghost_elem).to_be_visible()
+    assert "for price in prices:" in ghost_elem.text_content()
+
+    # 8. Test restore dismissed suggestion only when context is valid
+    btn_dismiss = page.locator("#btnDismissGhost")
+    btn_dismiss.click()
+    expect(ghost_elem).not_to_be_visible()
+    btn_restore = page.locator("#btnRestoreGhost")
+    expect(btn_restore).to_be_visible()
+
+    # Clear editor -> context is now invalid! Restore button must disappear
+    textarea.press("Control+a")
+    textarea.press("Backspace")
+    expect(btn_restore).not_to_be_visible()
+    expect(ghost_elem).not_to_be_visible()
+    assert len(event_requests) == 0
+
+
+def test_unsupported_task_handling_and_calculate_average(page: Page):
+    """Bug 2 Regression Tests:
+    - User types unsupported task: def calculate_average(numbers):
+    - Must NOT generate fake 'pass' completion.
+    - Must show honest message: 'This task isn't supported in the demo yet. Select a supported task to try its AI completion.'
+    - Must NOT show acceptance action.
+    - Must NOT emit ai_suggestion_accepted metric.
+    - Must show task mismatch notice between calculate_average and selected task.
+    - Must not modify editor content.
+    """
+    page.route("**/api/variant*", lambda route: route.fulfill(
+        status=200,
+        content_type="application/json",
+        body=json.dumps({"variant": "ghost_text"})
+    ))
+
+    event_requests = []
+    page.on("request", lambda req: event_requests.append(req.post_data_json) if "/api/event" in req.url else None)
+
+    page.goto(BASE_URL)
+    page.wait_for_selector("#variantBadge.badge-ghost")
+
+    textarea = page.locator("#editorTextarea")
+    ghost_elem = page.locator("#editorHighlight .ghost-text")
+    footer = page.locator("#footerControls")
+    mismatch_notice = page.locator("#taskMismatchNotice")
+
+    # Enter unsupported function
+    unsupported_code = "def calculate_average(numbers):\n"
+    textarea.click()
+    textarea.press("Control+a")
+    textarea.type(unsupported_code)
+
+    # 1. Ghost text panel must NOT show placeholder completion with pass
+    expect(ghost_elem).not_to_be_visible()
+    assert "pass" not in textarea.input_value()
+
+    # 2. Honest message displayed in footer
+    expected_msg = "This task isn't supported in the demo yet. Select a supported task to try its AI completion."
+    expect(footer).to_contain_text(expected_msg)
+
+    # 3. Acceptance button must NOT be present
+    expect(page.locator("#btnAcceptGhost")).not_to_be_visible()
+
+    # 4. Pressing Tab must indent without inserting or accepting
+    textarea.press("Tab")
+    assert textarea.input_value() == unsupported_code + "    "
+    assert "pass" not in textarea.input_value()
+    page.wait_for_timeout(300)
+    assert len(event_requests) == 0
+
+    # 5. Mismatch notice must be visible
+    expect(mismatch_notice).to_be_visible()
+    assert "calculate_average" in mismatch_notice.text_content()
+
+    # 6. Switching to a supported task restores normal completions
+    page.locator("#taskSelector").select_option("greet_user")
+    expect(mismatch_notice).not_to_be_visible()
+    expect(ghost_elem).to_be_visible()
+    assert "Hello, {name}!" in ghost_elem.text_content()
+
+    # Accept supported task -> exactly 1 event
+    page.locator("#btnAcceptGhost").click()
+    page.wait_for_timeout(400)
+    assert len(event_requests) == 1
+    assert event_requests[0]["event"] == "ai_suggestion_accepted"
+
+
+def test_unsupported_task_in_slash_menu_variant(page: Page):
+    """Bug 2 Slash Menu Variant:
+    - User types def calculate_average(numbers): in slash_menu variant.
+    - Triggering /ai must NOT insert 'pass' or fake completion.
+    - Must show message and not emit event.
+    """
+    page.route("**/api/variant*", lambda route: route.fulfill(
+        status=200,
+        content_type="application/json",
+        body=json.dumps({"variant": "slash_menu"})
+    ))
+
+    event_requests = []
+    page.on("request", lambda req: event_requests.append(req.post_data_json) if "/api/event" in req.url else None)
+
+    page.goto(BASE_URL)
+    page.wait_for_selector("#variantBadge.badge-slash")
+
+    textarea = page.locator("#editorTextarea")
+    footer = page.locator("#footerControls")
+
+    textarea.click()
+    textarea.press("Control+a")
+    textarea.type("def calculate_average(numbers):\n")
+
+    expected_msg = "This task isn't supported in the demo yet. Select a supported task to try its AI completion."
+    expect(footer).to_contain_text(expected_msg)
+
+    # Open slash menu
+    page.locator("#btnOpenSlash").click()
+    menu = page.locator("#slashMenu")
+    expect(menu).to_be_visible()
+
+    # Click complete
+    page.locator(".slash-item[data-action='complete']").click()
+    page.wait_for_timeout(400)
+
+    # Editor content must NOT contain 'pass'
+    assert "pass" not in textarea.input_value()
+    # Event must NOT be sent
+    assert len(event_requests) == 0
+
