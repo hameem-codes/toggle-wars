@@ -38,6 +38,9 @@ def test_index_serves_html(client):
     assert response.status_code == 200
     assert b"Toggle Wars" in response.data
     assert b"example.py" in response.data
+    assert b"ai_suggestion_accepted" in response.data
+    assert b"btnNewUser" in response.data
+    assert b"interactionSlot" in response.data
 
 
 def test_consistent_variant_assignment_across_repeated_requests(client, mock_flagsmith):
