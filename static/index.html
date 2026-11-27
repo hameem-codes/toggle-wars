@@ -290,8 +290,9 @@
       font-family: var(--font-mono);
       font-size: 0.9rem;
       line-height: 1.6;
-      min-height: 330px;
+      height: 380px;
       position: relative;
+      background: var(--bg-surface);
     }
 
     .line-numbers {
@@ -301,70 +302,100 @@
       user-select: none;
       text-align: right;
       border-right: 1px solid var(--border-color);
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      line-height: 1.6;
+      overflow: hidden;
+      min-width: 44px;
     }
 
     .line-numbers span {
       display: block;
     }
 
-    .code-container {
+    .editor-workspace {
       flex: 1;
-      padding: 1rem;
       position: relative;
+      overflow: hidden;
+      height: 100%;
+    }
+
+    .editor-highlight, .editor-textarea {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      padding: 1rem;
+      margin: 0;
+      border: none;
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      line-height: 1.6;
       white-space: pre-wrap;
       word-break: break-word;
+      tab-size: 4;
+      box-sizing: border-box;
       overflow-y: auto;
     }
 
-    .code-line {
+    .editor-highlight {
+      pointer-events: none;
+      z-index: 1;
       color: #cbd5e1;
+      background: transparent;
     }
 
-    .code-keyword {
-      color: #f472b6;
+    .editor-textarea {
+      z-index: 2;
+      background: transparent;
+      color: transparent;
+      caret-color: #f8fafc;
+      resize: none;
+      outline: none;
     }
 
-    .code-func {
-      color: #38bdf8;
+    .editor-textarea::selection {
+      background: rgba(99, 102, 241, 0.4);
+      color: transparent;
     }
 
-    .code-param {
-      color: #fb923c;
-    }
-
-    .code-comment {
-      color: #64748b;
-      font-style: italic;
-    }
+    /* Syntax Highlighting */
+    .code-keyword { color: #f472b6; font-weight: 600; }
+    .code-func { color: #38bdf8; }
+    .code-param { color: #fb923c; }
+    .code-comment { color: #64748b; font-style: italic; }
+    .code-string { color: #a3e635; }
+    .code-number { color: #c084fc; }
 
     /* Ghost Text Suggestion (Variant A) */
-    .ghost-container {
-      position: relative;
-      display: inline-block;
-      width: 100%;
-    }
-
     .ghost-text {
       color: #64748b;
-      opacity: 0.7;
+      opacity: 0.65;
       font-style: italic;
       background: rgba(99, 102, 241, 0.08);
       border-radius: 3px;
-      padding: 2px 4px;
-      margin-top: 2px;
-      display: block;
+      padding: 0 3px;
+    }
+
+    /* Editor Toolbar / Interaction Bar */
+    .editor-footer-bar {
+      background: #181922;
+      border-top: 1px solid var(--border-color);
+      padding: 0.5rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      z-index: 5;
     }
 
     .ghost-hint-bar {
       display: inline-flex;
       align-items: center;
       gap: 0.6rem;
-      margin-top: 0.6rem;
-      padding: 0.3rem 0.65rem;
-      background: var(--bg-surface-elevated);
-      border: 1px solid var(--border-color);
-      border-radius: 6px;
-      font-size: 0.75rem;
+      font-size: 0.78rem;
       font-family: var(--font-sans);
       flex-wrap: wrap;
     }
@@ -380,45 +411,17 @@
     }
 
     /* Slash Menu Palette (Variant B) */
-    .slash-input-area {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.5rem;
-      margin-top: 0.5rem;
-      position: relative;
-    }
-
-    .slash-input-box {
-      background: #161720;
-      border: 1px solid var(--border-color);
-      color: #e2e4f0;
-      padding: 0.4rem 0.7rem;
-      border-radius: 4px;
-      font-family: var(--font-mono);
-      font-size: 0.85rem;
-      width: 150px;
-      outline: none;
-      transition: border-color 0.15s ease;
-    }
-
-    .slash-input-box:focus {
-      border-color: #38bdf8;
-      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
-    }
-
     .slash-menu {
       position: absolute;
-      top: 100%;
-      left: 0;
-      margin-top: 0.5rem;
+      top: 60px;
+      left: 60px;
       background: #1c1d29;
       border: 1px solid #38bdf8;
       border-radius: 8px;
-      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7);
       z-index: 50;
       width: 320px;
-      max-width: 100%;
+      max-width: calc(100% - 2rem);
       overflow: hidden;
       animation: fadeIn 0.15s ease-out;
     }
@@ -463,7 +466,7 @@
       color: var(--text-muted);
     }
 
-    /* Accepted Code State */
+    /* Accepted Code Highlight */
     .accepted-code {
       color: #86efac;
       animation: highlightInserted 1.2s ease-out;
@@ -481,7 +484,7 @@
       display: inline-flex;
       align-items: center;
       gap: 0.5rem;
-      padding: 0.5rem 0;
+      padding: 0.2rem 0;
     }
 
     .spinner {
@@ -545,7 +548,8 @@
         padding: 1rem 0.75rem;
       }
       .slash-menu {
-        width: 100%;
+        left: 10px;
+        width: calc(100% - 20px);
       }
     }
   </style>
@@ -600,227 +604,24 @@
       </div>
 
       <div class="editor-body">
-        <div class="line-numbers" id="lineNumbers">
-          <span>1</span>
-          <span>2</span>
-          <span>3</span>
-          <span>4</span>
-          <span>5</span>
-          <span>6</span>
-          <span>7</span>
-          <span>8</span>
-        </div>
+        <div class="line-numbers" id="lineNumbers"></div>
 
-        <div class="code-container" id="codeEditor" tabindex="0">
-          <div class="code-line"><span class="code-comment"># Toggle Wars - Python Code Playground</span></div>
-          <div class="code-line"><span class="code-comment"># Task: Complete the calculate_discount function</span></div>
-          <div class="code-line"><span class="code-keyword">def</span> <span class="code-func">calculate_discount</span>(<span class="code-param">price</span>, <span class="code-param">discount_tier</span>):</div>
+        <div class="editor-workspace" id="editorWorkspace">
+          <!-- Syntax Highlight Layer (Mirrors textarea content) -->
+          <pre class="editor-highlight" id="editorHighlight" aria-hidden="true"></pre>
 
-          <!-- Interaction Slot (dynamic per variant) -->
-          <div id="interactionSlot" style="margin-top: 2px;"></div>
-        </div>
-      </div>
-    </div>
-  </main>
+          <!-- Native Interactive Textarea -->
+          <textarea
+            class="editor-textarea"
+            id="editorTextarea"
+            spellcheck="false"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            placeholder="Write Python code here..."
+          ></textarea>
 
-  <div class="toast-container" id="toastContainer"></div>
-
-  <script>
-    // Configuration & Identical Parity Payload
-    const PRIMARY_METRIC_EVENT = "ai_suggestion_accepted";
-    const CANNED_ACTIONS = {
-      complete:
-`    if discount_tier == "VIP":
-        return price * 0.8
-    elif discount_tier == "MEMBER":
-        return price * 0.9
-    return price`,
-      explain:
-`    """
-    Calculate the discounted price based on customer tier.
-    - VIP: 20% discount
-    - MEMBER: 10% discount
-    - Standard: no discount
-    """`,
-      tests:
-`# Test cases:
-assert calculate_discount(100, "VIP") == 80.0
-assert calculate_discount(100, "MEMBER") == 90.0`
-    };
-
-    let currentUid = null;
-    let currentVariant = null;
-    let isAccepted = false;
-    let isDismissed = false;
-    let activeSlashIndex = 0;
-
-    // --- Identity Management ---
-    function getOrCreateUid() {
-      let uid = localStorage.getItem("toggle_wars_uid");
-      if (!uid) {
-        uid = crypto.randomUUID();
-        localStorage.setItem("toggle_wars_uid", uid);
-      }
-      return uid;
-    }
-
-    function resetIdentity() {
-      const newUid = crypto.randomUUID();
-      localStorage.setItem("toggle_wars_uid", newUid);
-      currentUid = newUid;
-      isAccepted = false;
-      isDismissed = false;
-
-      // Reset slot to clear any previous interaction
-      const slot = document.getElementById("interactionSlot");
-      if (slot) {
-        slot.innerHTML = `<div style="color: var(--text-muted); font-size: 0.85rem; padding: 0.5rem 0;"><span class="spinner"></span> Resolving assignment for new identity...</div>`;
-      }
-
-      updateIdentityDisplay();
-      fetchAssignment();
-    }
-
-    function updateIdentityDisplay() {
-      const short = currentUid ? `${currentUid.slice(0, 8)}...` : "--------";
-      document.getElementById("uidShort").textContent = short;
-      document.getElementById("uidShort").parentElement.title = "Identity UUID: " + currentUid;
-    }
-
-    // --- Experiment Assignment Fetching ---
-    async function fetchAssignment() {
-      const badge = document.getElementById("variantBadge");
-      const text = document.getElementById("variantText");
-      const alert = document.getElementById("errorAlert");
-      const alertMsg = document.getElementById("errorMessage");
-
-      alert.style.display = "none";
-      badge.className = "badge badge-loading";
-      text.textContent = "Assigning variant...";
-      document.getElementById("btnNewUser").disabled = true;
-
-      try {
-        const response = await fetch(`/api/variant?uid=${encodeURIComponent(currentUid)}`);
-        const data = await response.json();
-
-        if (!response.ok) {
-          throw new Error(data.error || `HTTP ${response.status}`);
-        }
-
-        currentVariant = data.variant;
-        renderVariant();
-      } catch (err) {
-        console.error("Failed to fetch variant assignment:", err);
-        badge.className = "badge badge-error";
-        text.textContent = "Assignment unavailable";
-        alert.style.display = "flex";
-        alertMsg.textContent = `Could not resolve Flagsmith experiment: ${err.message}. Check FLAGSMITH_SERVER_KEY in .env.`;
-        renderFallback();
-      } finally {
-        document.getElementById("btnNewUser").disabled = false;
-      }
-    }
-
-    // --- Render Variant UI ---
-    function renderVariant() {
-      const badge = document.getElementById("variantBadge");
-      const text = document.getElementById("variantText");
-      const bannerTitle = document.getElementById("bannerTitle");
-      const bannerDesc = document.getElementById("bannerDesc");
-      const hint = document.getElementById("editorStatusHint");
-
-      // Check if this specific identity already converted
-      isAccepted = localStorage.getItem("toggle_wars_accepted_" + currentUid) === "true";
-
-      if (currentVariant === "ghost_text") {
-        badge.className = "badge badge-ghost";
-        text.textContent = "Variant: ghost_text (Automatic)";
-        bannerTitle.textContent = "Variant A: Automatic Ghost Text";
-        bannerDesc.textContent = "AI suggestions appear automatically as low-opacity inline ghost text. Press Tab or click 'Accept Suggestion' to accept.";
-        hint.textContent = isAccepted ? "✓ AI suggestion accepted" : "Inline suggestion active";
-        renderGhostTextVariant();
-      } else if (currentVariant === "slash_menu") {
-        badge.className = "badge badge-slash";
-        text.textContent = "Variant: slash_menu (On-Demand)";
-        bannerTitle.textContent = "Variant B: On-Demand /ai Slash Menu";
-        bannerDesc.textContent = "AI suggestions are requested explicitly. Type /ai or click 'Open /ai Menu' to trigger the command palette.";
-        hint.textContent = isAccepted ? "✓ AI suggestion accepted" : "Type /ai to trigger AI";
-        renderSlashMenuVariant();
-      }
-    }
-
-    function renderFallback() {
-      const slot = document.getElementById("interactionSlot");
-      slot.innerHTML = `<div style="color: var(--danger); font-size: 0.85rem; padding: 0.5rem 0;">Experiment unavailable. Please verify backend Flagsmith configuration.</div>`;
-    }
-
-    // --- Variant A: Ghost Text ---
-    function renderGhostTextVariant() {
-      const slot = document.getElementById("interactionSlot");
-      if (isAccepted) {
-        renderAcceptedState(CANNED_ACTIONS.complete);
-        return;
-      }
-      if (isDismissed) {
-        slot.innerHTML = `
-          <div class="code-line">
-            <span class="code-comment">    # Suggestion dismissed</span>
-            <button id="btnRestoreGhost" class="btn btn-subtle" style="font-size: 0.72rem; padding: 0.15rem 0.5rem; margin-left: 0.5rem;">
-              Restore suggestion
-            </button>
-          </div>
-        `;
-        document.getElementById("btnRestoreGhost").addEventListener("click", () => {
-          isDismissed = false;
-          renderGhostTextVariant();
-        });
-        return;
-      }
-
-      slot.innerHTML = `
-        <div id="ghostBlock" class="ghost-container">
-          <div class="ghost-text">${escapeHtml(CANNED_ACTIONS.complete)}</div>
-          <div class="ghost-hint-bar">
-            <span><span class="kbd">Tab</span> Accept</span>
-            <span><span class="kbd">Esc</span> Dismiss</span>
-            <button id="btnAcceptGhost" class="btn btn-primary" style="padding: 0.25rem 0.65rem; font-size: 0.75rem; margin-left: 0.4rem;">
-              Accept Suggestion
-            </button>
-            <button id="btnDismissGhost" class="btn btn-subtle" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;">
-              Dismiss
-            </button>
-          </div>
-        </div>
-      `;
-
-      document.getElementById("btnAcceptGhost").addEventListener("click", () => {
-        acceptSuggestion(CANNED_ACTIONS.complete);
-      });
-
-      document.getElementById("btnDismissGhost").addEventListener("click", () => {
-        isDismissed = true;
-        renderGhostTextVariant();
-      });
-    }
-
-    // --- Variant B: Slash Menu ---
-    function renderSlashMenuVariant() {
-      const slot = document.getElementById("interactionSlot");
-
-      if (isAccepted) {
-        renderAcceptedState(CANNED_ACTIONS.complete);
-        return;
-      }
-
-      slot.innerHTML = `
-        <div class="slash-input-area">
-          <span style="color: var(--text-muted); font-size: 0.85rem;">Invoke AI:</span>
-          <input type="text" id="slashInput" class="slash-input-box" placeholder="Type /ai..." value="" autocomplete="off" />
-          <button id="btnOpenSlash" class="btn btn-primary" style="padding: 0.25rem 0.65rem; font-size: 0.75rem;">
-            Open /ai Menu
-          </button>
-
-          <!-- Floating Slash Menu -->
+          <!-- Floating Slash Menu for Variant B -->
           <div id="slashMenu" class="slash-menu" style="display: none;">
             <div class="slash-menu-header">
               <span>AI Commands (/ai)</span>
@@ -849,30 +650,308 @@ assert calculate_discount(100, "MEMBER") == 90.0`
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- Interaction Slot / Status Footer -->
+      <div class="editor-footer-bar" id="interactionSlot">
+        <div id="footerControls"></div>
+        <div id="footerStatus" style="font-size: 0.75rem; color: var(--text-muted);"></div>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    // Configuration & Identical Parity Payload
+    const PRIMARY_METRIC_EVENT = "ai_suggestion_accepted";
+    const STARTER_CODE =
+`# Toggle Wars - Python Code Playground
+# Task: Complete the calculate_discount function
+def calculate_discount(price, discount_tier):
+`;
+
+    const CANNED_ACTIONS = {
+      complete:
+`    if discount_tier == "VIP":
+        return price * 0.8
+    elif discount_tier == "MEMBER":
+        return price * 0.9
+    return price
+`,
+      explain:
+`    """
+    Calculate the discounted price based on customer tier.
+    - VIP: 20% discount
+    - MEMBER: 10% discount
+    - Standard: no discount
+    """
+    return price
+`,
+      tests:
+`
+# Test cases for calculate_discount:
+assert calculate_discount(100, "VIP") == 80.0
+assert calculate_discount(100, "MEMBER") == 90.0
+`
+    };
+
+    let currentUid = null;
+    let currentVariant = null;
+    let isAccepted = false;
+    let isDismissed = false;
+    let activeSlashIndex = 0;
+
+    const textarea = document.getElementById("editorTextarea");
+    const highlight = document.getElementById("editorHighlight");
+    const lineNumbers = document.getElementById("lineNumbers");
+
+    // --- Identity Management ---
+    function getOrCreateUid() {
+      let uid = localStorage.getItem("toggle_wars_uid");
+      if (!uid) {
+        uid = crypto.randomUUID();
+        localStorage.setItem("toggle_wars_uid", uid);
+      }
+      return uid;
+    }
+
+    function resetIdentity() {
+      const newUid = crypto.randomUUID();
+      localStorage.setItem("toggle_wars_uid", newUid);
+      currentUid = newUid;
+      isAccepted = false;
+      isDismissed = false;
+      textarea.value = STARTER_CODE;
+
+      hideSlashMenu();
+      updateIdentityDisplay();
+      fetchAssignment();
+    }
+
+    function updateIdentityDisplay() {
+      const short = currentUid ? `${currentUid.slice(0, 8)}...` : "--------";
+      document.getElementById("uidShort").textContent = short;
+      document.getElementById("uidShort").parentElement.title = "Identity UUID: " + currentUid;
+    }
+
+    // --- Syntax Highlighting & Syncing ---
+    function highlightPython(text) {
+      const tokenRegex = /(#.*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|\b(def|return|if|elif|else|for|while|in|import|from|class|assert|pass|and|or|not|None|True|False)\b|\b([a-zA-Z_][a-zA-Z0-9_]*)(?=\s*\()|(\b\d+(?:\.\d+)?\b)/g;
+
+      let result = "";
+      let lastIndex = 0;
+      let match;
+
+      while ((match = tokenRegex.exec(text)) !== null) {
+        result += escapeHtml(text.slice(lastIndex, match.index));
+        const [full, comment, str, keyword, func, num] = match;
+
+        if (comment) {
+          result += `<span class="code-comment">${escapeHtml(comment)}</span>`;
+        } else if (str) {
+          result += `<span class="code-string">${escapeHtml(str)}</span>`;
+        } else if (keyword) {
+          result += `<span class="code-keyword">${escapeHtml(keyword)}</span>`;
+        } else if (func) {
+          result += `<span class="code-func">${escapeHtml(func)}</span>`;
+        } else if (num) {
+          result += `<span class="code-number">${escapeHtml(num)}</span>`;
+        } else {
+          result += escapeHtml(full);
+        }
+        lastIndex = tokenRegex.lastIndex;
+      }
+      result += escapeHtml(text.slice(lastIndex));
+      return result;
+    }
+
+    function updateEditorDisplay() {
+      const text = textarea.value;
+
+      // Calculate lines
+      const totalLines = text.split("\n").length;
+      let lineHtml = "";
+      for (let i = 1; i <= Math.max(totalLines, 10); i++) {
+        lineHtml += `<span>${i}</span>`;
+      }
+      lineNumbers.innerHTML = lineHtml;
+
+      // Render highlighted code + ghost text suggestion if applicable
+      let renderedHtml = highlightPython(text);
+      if (currentVariant === "ghost_text" && !isAccepted && !isDismissed) {
+        renderedHtml += `<span class="ghost-text">${escapeHtml(CANNED_ACTIONS.complete)}</span>`;
+      }
+      highlight.innerHTML = renderedHtml;
+
+      // Sync scroll
+      highlight.scrollTop = textarea.scrollTop;
+      highlight.scrollLeft = textarea.scrollLeft;
+      lineNumbers.scrollTop = textarea.scrollTop;
+    }
+
+    // Sync scrolling
+    textarea.addEventListener("scroll", () => {
+      highlight.scrollTop = textarea.scrollTop;
+      highlight.scrollLeft = textarea.scrollLeft;
+      lineNumbers.scrollTop = textarea.scrollTop;
+    });
+
+    // Native typing event
+    textarea.addEventListener("input", (e) => {
+      updateEditorDisplay();
+
+      // In Variant B, detect if user typed /ai
+      if (currentVariant === "slash_menu" && !isAccepted) {
+        const val = textarea.value;
+        const cursorPos = textarea.selectionStart;
+        const beforeCursor = val.slice(0, cursorPos);
+        if (beforeCursor.endsWith("/ai")) {
+          openSlashMenu();
+        }
+      }
+    });
+
+    // --- Experiment Assignment Fetching ---
+    async function fetchAssignment() {
+      const badge = document.getElementById("variantBadge");
+      const text = document.getElementById("variantText");
+      const alert = document.getElementById("errorAlert");
+      const alertMsg = document.getElementById("errorMessage");
+      const footerControls = document.getElementById("footerControls");
+
+      alert.style.display = "none";
+      badge.className = "badge badge-loading";
+      text.textContent = "Assigning variant...";
+      document.getElementById("btnNewUser").disabled = true;
+      footerControls.innerHTML = `<span style="color: var(--text-muted); font-size: 0.8rem;"><span class="spinner"></span> Resolving experiment assignment...</span>`;
+
+      try {
+        const response = await fetch(`/api/variant?uid=${encodeURIComponent(currentUid)}`);
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || `HTTP ${response.status}`);
+        }
+
+        currentVariant = data.variant;
+        renderVariant();
+      } catch (err) {
+        console.error("Failed to fetch variant assignment:", err);
+        badge.className = "badge badge-error";
+        text.textContent = "Assignment unavailable";
+        alert.style.display = "flex";
+        alertMsg.textContent = `Could not resolve Flagsmith experiment: ${err.message}. Check FLAGSMITH_SERVER_KEY in .env.`;
+        footerControls.innerHTML = `<span style="color: var(--danger); font-size: 0.8rem;">Flagsmith unavailable.</span>`;
+      } finally {
+        document.getElementById("btnNewUser").disabled = false;
+      }
+    }
+
+    // --- Render Variant UI ---
+    function renderVariant() {
+      const badge = document.getElementById("variantBadge");
+      const text = document.getElementById("variantText");
+      const bannerTitle = document.getElementById("bannerTitle");
+      const bannerDesc = document.getElementById("bannerDesc");
+      const hint = document.getElementById("editorStatusHint");
+
+      // Check if this specific identity already converted
+      isAccepted = localStorage.getItem("toggle_wars_accepted_" + currentUid) === "true";
+
+      if (currentVariant === "ghost_text") {
+        badge.className = "badge badge-ghost";
+        text.textContent = "Variant: ghost_text (Automatic)";
+        bannerTitle.textContent = "Variant A: Automatic Ghost Text";
+        bannerDesc.textContent = "AI suggestions appear automatically as low-opacity inline ghost text. Press Tab or click 'Accept Suggestion' to accept.";
+        hint.textContent = isAccepted ? "✓ AI suggestion accepted" : "Inline suggestion active";
+        renderGhostTextControls();
+      } else if (currentVariant === "slash_menu") {
+        badge.className = "badge badge-slash";
+        text.textContent = "Variant: slash_menu (On-Demand)";
+        bannerTitle.textContent = "Variant B: On-Demand /ai Slash Menu";
+        bannerDesc.textContent = "AI suggestions are requested explicitly. Type /ai in the editor or click 'Open /ai Menu' to trigger commands.";
+        hint.textContent = isAccepted ? "✓ AI suggestion accepted" : "Type /ai to trigger AI";
+        renderSlashMenuControls();
+      }
+
+      updateEditorDisplay();
+    }
+
+    // --- Variant A: Ghost Text Controls ---
+    function renderGhostTextControls() {
+      const footerControls = document.getElementById("footerControls");
+      if (isAccepted) {
+        footerControls.innerHTML = `<span style="color: var(--success); font-size: 0.8rem; font-weight: 500;">✓ AI suggestion accepted and inserted.</span>`;
+        return;
+      }
+      if (isDismissed) {
+        footerControls.innerHTML = `
+          <div class="ghost-hint-bar">
+            <span style="color: var(--text-muted);">Suggestion dismissed</span>
+            <button id="btnRestoreGhost" class="btn btn-subtle" style="font-size: 0.75rem; padding: 0.2rem 0.5rem;">
+              Restore suggestion
+            </button>
+          </div>
+        `;
+        document.getElementById("btnRestoreGhost").addEventListener("click", () => {
+          isDismissed = false;
+          renderGhostTextControls();
+          updateEditorDisplay();
+        });
+        return;
+      }
+
+      footerControls.innerHTML = `
+        <div class="ghost-hint-bar">
+          <span><span class="kbd">Tab</span> Accept</span>
+          <span><span class="kbd">Esc</span> Dismiss</span>
+          <button id="btnAcceptGhost" class="btn btn-primary" style="padding: 0.25rem 0.65rem; font-size: 0.75rem; margin-left: 0.4rem;">
+            Accept Suggestion
+          </button>
+          <button id="btnDismissGhost" class="btn btn-subtle" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;">
+            Dismiss
+          </button>
+        </div>
       `;
 
-      const input = document.getElementById("slashInput");
-      const btnOpen = document.getElementById("btnOpenSlash");
-      const menu = document.getElementById("slashMenu");
-
-      input.addEventListener("input", () => {
-        if (input.value.trim().toLowerCase() === "/ai") {
-          openSlashMenu();
-        } else {
-          menu.style.display = "none";
-        }
+      document.getElementById("btnAcceptGhost").addEventListener("click", () => {
+        acceptSuggestion(CANNED_ACTIONS.complete);
       });
 
-      btnOpen.addEventListener("click", () => {
-        input.value = "/ai";
+      document.getElementById("btnDismissGhost").addEventListener("click", () => {
+        isDismissed = true;
+        renderGhostTextControls();
+        updateEditorDisplay();
+      });
+    }
+
+    // --- Variant B: Slash Menu Controls ---
+    function renderSlashMenuControls() {
+      const footerControls = document.getElementById("footerControls");
+      if (isAccepted) {
+        footerControls.innerHTML = `<span style="color: var(--success); font-size: 0.8rem; font-weight: 500;">✓ AI suggestion accepted and inserted.</span>`;
+        return;
+      }
+
+      footerControls.innerHTML = `
+        <div style="display: flex; align-items: center; gap: 0.6rem;">
+          <button id="btnOpenSlash" class="btn btn-primary" style="padding: 0.25rem 0.65rem; font-size: 0.75rem;">
+            ⚡ Open /ai Menu
+          </button>
+          <span style="color: var(--text-muted); font-size: 0.78rem;">Or type <span class="kbd">/ai</span> inside editor</span>
+        </div>
+      `;
+
+      document.getElementById("btnOpenSlash").addEventListener("click", () => {
         openSlashMenu();
       });
 
-      // Click handling on menu items
+      const menu = document.getElementById("slashMenu");
       menu.querySelectorAll(".slash-item").forEach(item => {
         item.onclick = () => {
           const actionKey = item.getAttribute("data-action");
-          menu.style.display = "none";
+          hideSlashMenu();
           triggerActionWithThinking(CANNED_ACTIONS[actionKey] || CANNED_ACTIONS.complete);
         };
       });
@@ -880,11 +959,14 @@ assert calculate_discount(100, "MEMBER") == 90.0`
 
     function openSlashMenu() {
       const menu = document.getElementById("slashMenu");
-      if (menu) {
-        menu.style.display = "block";
-        activeSlashIndex = 0;
-        updateActiveSlashItem();
-      }
+      menu.style.display = "block";
+      activeSlashIndex = 0;
+      updateActiveSlashItem();
+    }
+
+    function hideSlashMenu() {
+      const menu = document.getElementById("slashMenu");
+      if (menu) menu.style.display = "none";
     }
 
     function updateActiveSlashItem() {
@@ -897,9 +979,9 @@ assert calculate_discount(100, "MEMBER") == 90.0`
     }
 
     function triggerActionWithThinking(code) {
-      const slot = document.getElementById("interactionSlot");
-      slot.innerHTML = `
-        <div class="code-line thinking-state">
+      const footerControls = document.getElementById("footerControls");
+      footerControls.innerHTML = `
+        <div class="thinking-state">
           <span class="spinner"></span> AI is generating code...
         </div>
       `;
@@ -908,21 +990,28 @@ assert calculate_discount(100, "MEMBER") == 90.0`
       }, 350);
     }
 
-    function renderAcceptedState(code) {
-      const slot = document.getElementById("interactionSlot");
-      slot.innerHTML = `
-        <div class="code-line accepted-code">${escapeHtml(code)}</div>
-      `;
-      const hint = document.getElementById("editorStatusHint");
-      if (hint) hint.textContent = "✓ AI suggestion accepted";
-    }
-
     // --- Acceptance & Conversion Tracking ---
     async function acceptSuggestion(code) {
       if (isAccepted) return;
       isAccepted = true;
       localStorage.setItem("toggle_wars_accepted_" + currentUid, "true");
-      renderAcceptedState(code);
+
+      // Insert code into textarea at cursor or end of calculate_discount
+      let currentVal = textarea.value;
+      if (currentVal.includes("/ai")) {
+        currentVal = currentVal.replace("/ai", "");
+      }
+
+      if (!currentVal.includes(code.trim())) {
+        textarea.value = currentVal.trimEnd() + "\n" + code;
+      }
+      updateEditorDisplay();
+
+      const hint = document.getElementById("editorStatusHint");
+      if (hint) hint.textContent = "✓ AI suggestion accepted";
+
+      const footerControls = document.getElementById("footerControls");
+      footerControls.innerHTML = `<span style="color: var(--success); font-size: 0.8rem; font-weight: 500;">✓ AI suggestion accepted and inserted.</span>`;
 
       // Send conversion event to backend (fires once per user)
       try {
@@ -947,41 +1036,79 @@ assert calculate_discount(100, "MEMBER") == 90.0`
       }
     }
 
-    // --- Global Keyboard Shortcuts ---
-    window.addEventListener("keydown", (e) => {
-      // In Variant A (ghost text)
+    // --- Keyboard Handling on Textarea ---
+    textarea.addEventListener("keydown", (e) => {
+      const menu = document.getElementById("slashMenu");
+      const isMenuOpen = menu && menu.style.display === "block";
+
+      // 1. Slash Menu Navigation
+      if (isMenuOpen) {
+        const items = menu.querySelectorAll(".slash-item");
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          activeSlashIndex = (activeSlashIndex + 1) % items.length;
+          updateActiveSlashItem();
+          return;
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          activeSlashIndex = (activeSlashIndex - 1 + items.length) % items.length;
+          updateActiveSlashItem();
+          return;
+        } else if (e.key === "Enter") {
+          e.preventDefault();
+          hideSlashMenu();
+          const selectedItem = items[activeSlashIndex];
+          const actionKey = selectedItem ? selectedItem.getAttribute("data-action") : "complete";
+          triggerActionWithThinking(CANNED_ACTIONS[actionKey] || CANNED_ACTIONS.complete);
+          return;
+        } else if (e.key === "Escape") {
+          e.preventDefault();
+          hideSlashMenu();
+          return;
+        }
+      }
+
+      // 2. Ghost Text Tab Acceptance & Escape Dismissal
       if (currentVariant === "ghost_text" && !isAccepted && !isDismissed) {
         if (e.key === "Tab") {
           e.preventDefault();
           acceptSuggestion(CANNED_ACTIONS.complete);
+          return;
         } else if (e.key === "Escape") {
+          e.preventDefault();
           isDismissed = true;
-          renderGhostTextVariant();
+          renderGhostTextControls();
+          updateEditorDisplay();
+          return;
         }
       }
 
-      // In Variant B (slash menu)
-      if (currentVariant === "slash_menu" && !isAccepted) {
-        const menu = document.getElementById("slashMenu");
-        if (menu && menu.style.display === "block") {
-          const items = menu.querySelectorAll(".slash-item");
-          if (e.key === "ArrowDown") {
-            e.preventDefault();
-            activeSlashIndex = (activeSlashIndex + 1) % items.length;
-            updateActiveSlashItem();
-          } else if (e.key === "ArrowUp") {
-            e.preventDefault();
-            activeSlashIndex = (activeSlashIndex - 1 + items.length) % items.length;
-            updateActiveSlashItem();
-          } else if (e.key === "Enter") {
-            e.preventDefault();
-            menu.style.display = "none";
-            const selectedItem = items[activeSlashIndex];
-            const actionKey = selectedItem ? selectedItem.getAttribute("data-action") : "complete";
-            triggerActionWithThinking(CANNED_ACTIONS[actionKey] || CANNED_ACTIONS.complete);
-          } else if (e.key === "Escape") {
-            menu.style.display = "none";
-          }
+      // 3. Sensible Indentation on Tab when no suggestion to accept
+      if (e.key === "Tab") {
+        e.preventDefault();
+        const start = textarea.selectionStart;
+        const end = textarea.selectionEnd;
+        textarea.value = textarea.value.substring(0, start) + "    " + textarea.value.substring(end);
+        textarea.selectionStart = textarea.selectionEnd = start + 4;
+        updateEditorDisplay();
+        return;
+      }
+
+      // 4. Escape general handling
+      if (e.key === "Escape") {
+        if (isMenuOpen) {
+          hideSlashMenu();
+        }
+      }
+    });
+
+    // Close slash menu when clicking outside
+    document.addEventListener("click", (e) => {
+      const menu = document.getElementById("slashMenu");
+      const btnOpen = document.getElementById("btnOpenSlash");
+      if (menu && menu.style.display === "block") {
+        if (!menu.contains(e.target) && (!btnOpen || !btnOpen.contains(e.target))) {
+          hideSlashMenu();
         }
       }
     });
@@ -1010,8 +1137,10 @@ assert calculate_discount(100, "MEMBER") == 90.0`
     document.getElementById("btnNewUser").addEventListener("click", resetIdentity);
 
     window.addEventListener("DOMContentLoaded", () => {
+      textarea.value = STARTER_CODE;
       currentUid = getOrCreateUid();
       updateIdentityDisplay();
+      updateEditorDisplay();
       fetchAssignment();
     });
   </script>
