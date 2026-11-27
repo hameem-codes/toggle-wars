@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Toggle Wars - AI Discovery Experiment</title>
+  <style>
+    :root {
+      --bg-base: #13141c;
+      --bg-surface: #1e1f2b;
+      --bg-surface-elevated: #282a3a;
+      --border-color: #36394f;
+      --text-main: #e2e4f0;
+      --text-muted: #8b90ad;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --accent-ghost: rgba(99, 102, 241, 0.15);
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --font-mono: "Fira Code", "Cascadia Code", Consolas, Monaco, monospace;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header & Navigation */
+    header {
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border-color);
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-icon {
+      font-size: 1.4rem;
+    }
+
+    .brand-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #fff;
+    }
+
+    .brand-subtitle {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      background: var(--bg-surface-elevated);
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      margin-left: 0.25rem;
+    }
+
+    .experiment-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.35rem 0.75rem;
+      border-radius: 9999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface-elevated);
+    }
+
+    .badge-ghost {
+      color: #a5b4fc;
+      border-color: #6366f1;
+      background: rgba(99, 102, 241, 0.12);
+    }
+
+    .badge-slash {
+      color: #38bdf8;
+      border-color: #0284c7;
+      background: rgba(2, 132, 199, 0.12);
+    }
+
+    .badge-loading {
+      color: var(--text-muted);
+    }
+
+    .badge-error {
+      color: var(--danger);
+      border-color: var(--danger);
+      background: rgba(239, 68, 68, 0.1);
+    }
+
+    .uid-display {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      background: var(--bg-base);
+      padding: 0.35rem 0.65rem;
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+    }
+
+    button.btn {
+      background: var(--bg-surface-elevated);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      padding: 0.45rem 0.9rem;
+      font-size: 0.8rem;
+      font-weight: 500;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: all 0.15s ease;
+    }
+
+    button.btn:hover:not(:disabled) {
+      background: #36394f;
+      border-color: #4b4f6b;
+    }
+
+    button.btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: white;
+    }
+
+    button.btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    button.btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Main Container */
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 1.5rem;
+      max-width: 1000px;
+      width: 100%;
+      margin: 0 auto;
+      gap: 1.25rem;
+    }
+
+    /* Experiment Context Banner */
+    .banner {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .banner h2 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .banner p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* Alert Banner */
+    .alert {
+      display: none;
+      padding: 0.85rem 1rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      line-height: 1.4;
+    }
+    .alert-danger {
+      display: flex;
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid var(--danger);
+      color: #fca5a5;
+    }
+
+    /* Mock Editor Window */
+    .editor-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .editor-header {
+      background: #181922;
+      border-bottom: 1px solid var(--border-color);
+      padding: 0.5rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .editor-tab {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-bottom: none;
+      border-radius: 6px 6px 0 0;
+      padding: 0.35rem 0.8rem;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: #f1f5f9;
+    }
+
+    .editor-tab-icon {
+      color: #38bdf8;
+    }
+
+    .editor-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* Editor Body */
+    .editor-body {
+      display: flex;
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      line-height: 1.6;
+      min-height: 320px;
+      position: relative;
+    }
+
+    .line-numbers {
+      background: #161720;
+      padding: 1rem 0.75rem;
+      color: #4b4f6b;
+      user-select: none;
+      text-align: right;
+      border-right: 1px solid var(--border-color);
+    }
+
+    .line-numbers span {
+      display: block;
+    }
+
+    .code-container {
+      flex: 1;
+      padding: 1rem;
+      position: relative;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-y: auto;
+    }
+
+    .code-line {
+      color: #cbd5e1;
+    }
+
+    .code-keyword {
+      color: #f472b6;
+    }
+
+    .code-func {
+      color: #38bdf8;
+    }
+
+    .code-param {
+      color: #fb923c;
+    }
+
+    .code-comment {
+      color: #64748b;
+      font-style: italic;
+    }
+
+    /* Ghost Text Suggestion (Variant A) */
+    .ghost-container {
+      position: relative;
+      display: inline;
+    }
+
+    .ghost-text {
+      color: #64748b;
+      opacity: 0.65;
+      font-style: italic;
+      background: rgba(99, 102, 241, 0.08);
+      border-radius: 3px;
+      padding: 0 2px;
+    }
+
+    .ghost-hint-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin-left: 0.75rem;
+      padding: 0.15rem 0.5rem;
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-family: var(--font-sans);
+    }
+
+    .kbd {
+      background: #12131a;
+      border: 1px solid #4b4f6b;
+      border-radius: 3px;
+      padding: 0.1rem 0.35rem;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: #a5b4fc;
+    }
+
+    /* Slash Menu Palette (Variant B) */
+    .slash-input-area {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+    }
+
+    .slash-input-box {
+      background: #161720;
+      border: 1px solid var(--border-color);
+      color: #e2e4f0;
+      padding: 0.35rem 0.6rem;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      width: 140px;
+      outline: none;
+    }
+
+    .slash-input-box:focus {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+    }
+
+    .slash-menu {
+      position: absolute;
+      top: 140px;
+      left: 120px;
+      background: #1c1d29;
+      border: 1px solid #38bdf8;
+      border-radius: 8px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
+      z-index: 50;
+      width: 320px;
+      overflow: hidden;
+      animation: fadeIn 0.15s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .slash-menu-header {
+      padding: 0.5rem 0.75rem;
+      background: #242637;
+      border-bottom: 1px solid var(--border-color);
+      font-size: 0.75rem;
+      color: #94a3b8;
+      font-family: var(--font-sans);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .slash-item {
+      padding: 0.6rem 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      border-left: 3px solid transparent;
+      transition: background 0.1s ease;
+    }
+
+    .slash-item:hover, .slash-item.active {
+      background: #2e3146;
+      color: #fff;
+      border-left-color: #38bdf8;
+    }
+
+    .slash-item-desc {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* Accepted Code State */
+    .accepted-code {
+      color: #86efac;
+      animation: highlightInserted 1.2s ease-out;
+    }
+
+    @keyframes highlightInserted {
+      0% { background-color: rgba(16, 185, 129, 0.3); }
+      100% { background-color: transparent; }
+    }
+
+    /* Toast Notification */
+    .toast-container {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      z-index: 100;
+    }
+
+    .toast {
+      background: #064e3b;
+      border: 1px solid #059669;
+      color: #a7f3d0;
+      padding: 0.85rem 1.25rem;
+      border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.9rem;
+      font-weight: 500;
+      animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(16px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <span class="brand-icon">⚔️</span>
+      <span class="brand-title">Toggle Wars</span>
+      <span class="brand-subtitle">AI Discovery A/B Experiment</span>
+    </div>
+
+    <div class="experiment-controls">
+      <div id="variantBadge" class="badge badge-loading">
+        <span>●</span> <span id="variantText">Fetching assignment...</span>
+      </div>
+      <div class="uid-display" title="Anonymous Identity UUID">
+        UID: <span id="uidShort">--------</span>
+      </div>
+      <button id="btnNewUser" class="btn" title="Clear identity and get a new experiment assignment">
+        <span>🔄</span> New User
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <div id="errorAlert" class="alert alert-danger">
+      <strong style="margin-right: 0.5rem;">Error:</strong>
+      <span id="errorMessage"></span>
+    </div>
+
+    <section class="banner">
+      <h2 id="bannerTitle">Experiment: Automatic Ghost Text vs. On-Demand Slash Command</h2>
+      <p id="bannerDesc">
+        Should AI assistance feel automatic or on-demand? In this mock code editor, your assigned variant dictates how AI suggestions are discovered.
+      </p>
+    </section>
+
+    <div class="editor-card">
+      <div class="editor-header">
+        <div class="editor-tab">
+          <span class="editor-tab-icon">🐍</span>
+          <span>example.py</span>
+        </div>
+        <div class="editor-actions">
+          <span id="editorStatusHint" style="font-size: 0.75rem; color: var(--text-muted);"></span>
+        </div>
+      </div>
+
+      <div class="editor-body">
+        <div class="line-numbers" id="lineNumbers">
+          <span>1</span>
+          <span>2</span>
+          <span>3</span>
+          <span>4</span>
+          <span>5</span>
+          <span>6</span>
+          <span>7</span>
+          <span>8</span>
+        </div>
+
+        <div class="code-container" id="codeEditor" tabindex="0">
+          <div class="code-line"><span class="code-comment"># Toggle Wars - Python Code Playground</span></div>
+          <div class="code-line"><span class="code-comment"># Task: Complete the calculate_discount function</span></div>
+          <div class="code-line"><span class="code-keyword">def</span> <span class="code-func">calculate_discount</span>(<span class="code-param">price</span>, <span class="code-param">discount_tier</span>):</div>
+
+          <!-- Interaction Slot (dynamic per variant) -->
+          <div id="interactionSlot" style="margin-top: 2px;"></div>
+        </div>
+
+        <!-- Floating Slash Menu for Variant B -->
+        <div id="slashMenu" class="slash-menu" style="display: none;">
+          <div class="slash-menu-header">
+            <span>AI Actions (/ai)</span>
+            <span>Esc to close</span>
+          </div>
+          <div class="slash-item active" data-action="complete">
+            <div>
+              <div>⚡ Complete Function</div>
+              <div class="slash-item-desc">Calculate tiered price discounts</div>
+            </div>
+            <span class="kbd">↵ Enter</span>
+          </div>
+          <div class="slash-item" data-action="explain">
+            <div>
+              <div>📝 Explain Code</div>
+              <div class="slash-item-desc">Generate docstring explanation</div>
+            </div>
+            <span class="kbd">↵ Enter</span>
+          </div>
+          <div class="slash-item" data-action="tests">
+            <div>
+              <div>🧪 Add Tests</div>
+              <div class="slash-item-desc">Add test assertions</div>
+            </div>
+            <span class="kbd">↵ Enter</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    // Configuration & Identical Parity Payload
+    const PRIMARY_METRIC_EVENT = "ai_suggestion_accepted";
+    const CANNED_COMPLETION =
+`    if discount_tier == "VIP":
+        return price * 0.8
+    elif discount_tier == "MEMBER":
+        return price * 0.9
+    return price`;
+
+    let currentUid = null;
+    let currentVariant = null;
+    let isAccepted = false;
+    let isDismissed = false;
+
+    // --- Identity Management ---
+    function getOrCreateUid() {
+      let uid = localStorage.getItem("toggle_wars_uid");
+      if (!uid) {
+        uid = crypto.randomUUID();
+        localStorage.setItem("toggle_wars_uid", uid);
+      }
+      return uid;
+    }
+
+    function resetIdentity() {
+      const newUid = crypto.randomUUID();
+      localStorage.setItem("toggle_wars_uid", newUid);
+      localStorage.removeItem("toggle_wars_accepted_" + currentUid);
+      currentUid = newUid;
+      isAccepted = false;
+      isDismissed = false;
+      updateIdentityDisplay();
+      fetchAssignment();
+    }
+
+    function updateIdentityDisplay() {
+      const short = currentUid ? `${currentUid.slice(0, 8)}...` : "--------";
+      document.getElementById("uidShort").textContent = short;
+      document.getElementById("uidShort").parentElement.title = "Identity UUID: " + currentUid;
+    }
+
+    // --- Experiment Assignment Fetching ---
+    async function fetchAssignment() {
+      const badge = document.getElementById("variantBadge");
+      const text = document.getElementById("variantText");
+      const alert = document.getElementById("errorAlert");
+      const alertMsg = document.getElementById("errorMessage");
+
+      alert.style.display = "none";
+      badge.className = "badge badge-loading";
+      text.textContent = "Assigning variant...";
+      document.getElementById("btnNewUser").disabled = true;
+
+      try {
+        const response = await fetch(`/api/variant?uid=${encodeURIComponent(currentUid)}`);
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || `HTTP ${response.status}`);
+        }
+
+        currentVariant = data.variant;
+        renderVariant();
+      } catch (err) {
+        console.error("Failed to fetch variant assignment:", err);
+        badge.className = "badge badge-error";
+        text.textContent = "Assignment unavailable";
+        alert.style.display = "flex";
+        alertMsg.textContent = `Could not resolve Flagsmith experiment: ${err.message}. Check that FLAGSMITH_SERVER_KEY is set in .env.`;
+        renderFallback();
+      } finally {
+        document.getElementById("btnNewUser").disabled = false;
+      }
+    }
+
+    // --- Render Variant UI ---
+    function renderVariant() {
+      const badge = document.getElementById("variantBadge");
+      const text = document.getElementById("variantText");
+      const bannerTitle = document.getElementById("bannerTitle");
+      const bannerDesc = document.getElementById("bannerDesc");
+      const slot = document.getElementById("interactionSlot");
+      const hint = document.getElementById("editorStatusHint");
+
+      // Check if this identity already accepted
+      isAccepted = localStorage.getItem("toggle_wars_accepted_" + currentUid) === "true";
+
+      if (currentVariant === "ghost_text") {
+        badge.className = "badge badge-ghost";
+        text.textContent = "Variant: ghost_text (Automatic)";
+        bannerTitle.textContent = "Variant A: Automatic Ghost Text";
+        bannerDesc.textContent = "AI suggestions appear automatically as inline ghost text. Press Tab or click Accept to accept.";
+        hint.textContent = isAccepted ? "✓ AI suggestion accepted" : "Inline suggestion available";
+        renderGhostTextVariant();
+      } else if (currentVariant === "slash_menu") {
+        badge.className = "badge badge-slash";
+        text.textContent = "Variant: slash_menu (On-Demand)";
+        bannerTitle.textContent = "Variant B: On-Demand /ai Slash Menu";
+        bannerDesc.textContent = "AI suggestions are requested explicitly. Type /ai or click the button below to open the command menu.";
+        hint.textContent = isAccepted ? "✓ AI suggestion accepted" : "Type /ai to invoke assistant";
+        renderSlashMenuVariant();
+      }
+    }
+
+    function renderFallback() {
+      const slot = document.getElementById("interactionSlot");
+      slot.innerHTML = `<div style="color: var(--danger); font-size: 0.85rem; padding: 0.5rem 0;">Experiment unavailable. Please verify backend Flagsmith configuration.</div>`;
+    }
+
+    // --- Variant A: Ghost Text ---
+    function renderGhostTextVariant() {
+      const slot = document.getElementById("interactionSlot");
+      if (isAccepted) {
+        renderAcceptedState();
+        return;
+      }
+      if (isDismissed) {
+        slot.innerHTML = `<div class="code-line"><span class="code-comment">    # Suggestion dismissed (press New User to reset)</span></div>`;
+        return;
+      }
+
+      slot.innerHTML = `
+        <div id="ghostBlock" class="ghost-container">
+          <div class="ghost-text">${escapeHtml(CANNED_COMPLETION)}</div>
+          <div class="ghost-hint-bar" style="margin-top: 6px;">
+            <span><span class="kbd">Tab</span> Accept</span>
+            <span><span class="kbd">Esc</span> Dismiss</span>
+            <button id="btnAcceptGhost" class="btn btn-primary" style="padding: 0.2rem 0.6rem; font-size: 0.75rem; margin-left: 0.5rem;">
+              Accept Suggestion
+            </button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("btnAcceptGhost").addEventListener("click", () => {
+        acceptSuggestion();
+      });
+    }
+
+    // --- Variant B: Slash Menu ---
+    function renderSlashMenuVariant() {
+      const slot = document.getElementById("interactionSlot");
+      const menu = document.getElementById("slashMenu");
+
+      if (isAccepted) {
+        renderAcceptedState();
+        menu.style.display = "none";
+        return;
+      }
+
+      slot.innerHTML = `
+        <div class="slash-input-area">
+          <span style="color: var(--text-muted); font-size: 0.85rem;">Type to trigger:</span>
+          <input type="text" id="slashInput" class="slash-input-box" placeholder="/ai" value="" autocomplete="off" />
+          <button id="btnOpenSlash" class="btn btn-primary" style="padding: 0.25rem 0.6rem; font-size: 0.75rem;">
+            Open /ai Menu
+          </button>
+        </div>
+      `;
+
+      const input = document.getElementById("slashInput");
+      const btnOpen = document.getElementById("btnOpenSlash");
+
+      input.addEventListener("input", (e) => {
+        if (input.value.trim().toLowerCase() === "/ai") {
+          openSlashMenu();
+        } else {
+          menu.style.display = "none";
+        }
+      });
+
+      btnOpen.addEventListener("click", () => {
+        input.value = "/ai";
+        openSlashMenu();
+      });
+
+      // Menu click listeners
+      menu.querySelectorAll(".slash-item").forEach(item => {
+        item.onclick = () => {
+          menu.style.display = "none";
+          acceptSuggestion();
+        };
+      });
+    }
+
+    function openSlashMenu() {
+      const menu = document.getElementById("slashMenu");
+      menu.style.display = "block";
+    }
+
+    function renderAcceptedState() {
+      const slot = document.getElementById("interactionSlot");
+      slot.innerHTML = `
+        <div class="code-line accepted-code">${escapeHtml(CANNED_COMPLETION)}</div>
+      `;
+    }
+
+    // --- Acceptance & Conversion Tracking ---
+    async function acceptSuggestion() {
+      if (isAccepted) return;
+      isAccepted = true;
+      localStorage.setItem("toggle_wars_accepted_" + currentUid, "true");
+      renderAcceptedState();
+
+      // Send conversion event to backend
+      try {
+        const response = await fetch("/api/event", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            uid: currentUid,
+            event: PRIMARY_METRIC_EVENT
+          })
+        });
+
+        if (response.status === 204) {
+          showToast("AI accepted · First-use conversion recorded");
+        } else {
+          const errData = await response.json().catch(() => ({}));
+          console.warn("Event response:", response.status, errData);
+          showToast("AI accepted locally");
+        }
+      } catch (err) {
+        console.error("Failed to post conversion event:", err);
+        showToast("AI accepted locally");
+      }
+    }
+
+    // --- Global Keyboard Shortcuts ---
+    window.addEventListener("keydown", (e) => {
+      // In Variant A (ghost text)
+      if (currentVariant === "ghost_text" && !isAccepted && !isDismissed) {
+        if (e.key === "Tab") {
+          e.preventDefault();
+          acceptSuggestion();
+        } else if (e.key === "Escape") {
+          isDismissed = true;
+          renderGhostTextVariant();
+        }
+      }
+
+      // In Variant B (slash menu)
+      if (currentVariant === "slash_menu" && !isAccepted) {
+        const menu = document.getElementById("slashMenu");
+        if (menu.style.display === "block") {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            menu.style.display = "none";
+            acceptSuggestion();
+          } else if (e.key === "Escape") {
+            menu.style.display = "none";
+          }
+        }
+      }
+    });
+
+    // --- Toast UI Helper ---
+    function showToast(message) {
+      const container = document.getElementById("toastContainer");
+      const toast = document.createElement("div");
+      toast.className = "toast";
+      toast.innerHTML = `<span>✓</span> <span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transition = "opacity 0.5s ease";
+        setTimeout(() => toast.remove(), 500);
+      }, 3500);
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // --- Initialization ---
+    document.getElementById("btnNewUser").addEventListener("click", resetIdentity);
+
+    window.addEventListener("DOMContentLoaded", () => {
+      currentUid = getOrCreateUid();
+      updateIdentityDisplay();
+      fetchAssignment();
+    });
+  </script>
+</body>
+</html>

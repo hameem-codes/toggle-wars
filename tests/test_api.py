@@ -33,6 +33,13 @@ def client(mock_flagsmith):
         yield test_client
 
 
+def test_index_serves_html(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    assert b"Toggle Wars" in response.data
+    assert b"example.py" in response.data
+
+
 def test_consistent_variant_assignment_across_repeated_requests(client, mock_flagsmith):
     """Verify that the same UUID consistently receives the assigned variant across repeated calls."""
     res1 = client.get(f"/api/variant?uid={VALID_UID}")
@@ -47,6 +54,21 @@ def test_consistent_variant_assignment_across_repeated_requests(client, mock_fla
     for call in mock_flagsmith.get_experiment_flag.call_args_list:
         assert call.kwargs["identifier"] == VALID_UID
         assert call.kwargs["feature_name"] == "ai_ui_variant"
+
+
+def test_slash_menu_variant_assignment(mock_flagsmith):
+    """Verify that when slash_menu is returned by Flagsmith, the API outputs slash_menu."""
+    mock_flag = MagicMock()
+    mock_flag.variant = "slash_menu"
+    mock_flag.value = "slash_menu"
+    mock_flagsmith.get_experiment_flag.return_value = mock_flag
+
+    app = create_app(client=mock_flagsmith)
+    app.config["TESTING"] = True
+    with app.test_client() as test_client:
+        res = test_client.get(f"/api/variant?uid={VALID_UID}")
+        assert res.status_code == 200
+        assert res.get_json() == {"variant": "slash_menu"}
 
 
 def test_invalid_uid_returns_400(client):
