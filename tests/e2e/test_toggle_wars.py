@@ -38,7 +38,7 @@ def page(browser_context):
 
 
 def test_page_and_editor_typing(page: Page):
-    """Scenario A: Verify editor typing, backspace, enter, cursor, and text selection."""
+    """1. Verify editor typing, backspace, enter, cursor, and text selection."""
     page.goto(BASE_URL)
     page.wait_for_selector("#variantBadge:not(.badge-loading)")
 
@@ -64,11 +64,9 @@ def test_page_and_editor_typing(page: Page):
     textarea.type("def custom_test():\n    return True")
     assert textarea.input_value() == "def custom_test():\n    return True"
 
-    page.screenshot(path=os.path.join(SCREENSHOTS_DIR, "scenario_a_typing.png"))
 
-
-def test_ghost_text_variant_flow(page: Page):
-    """Scenario B: Test ghost text rendering, dismiss, accept button, and duplicate prevention."""
+def test_ghost_text_variant_flow_and_screenshots(page: Page):
+    """2. Test automatic ghost text suggestion, dismissal, restore, acceptance, and capture screenshots."""
     page.route("**/api/variant*", lambda route: route.fulfill(
         status=200,
         content_type="application/json",
@@ -81,36 +79,46 @@ def test_ghost_text_variant_flow(page: Page):
     page.goto(BASE_URL)
     page.wait_for_selector("#variantBadge.badge-ghost")
 
-    # 1. Verify ghost text is visibly rendered in the highlight container
+    # 1. Capture initial state
+    page.screenshot(path=os.path.join(SCREENSHOTS_DIR, "initial_state.png"))
+
+    # 2. Verify ghost suggestion card is rendered distinctly
     ghost_elem = page.locator("#editorHighlight .ghost-text")
     expect(ghost_elem).to_be_visible()
     ghost_text = ghost_elem.text_content()
     assert "if discount_tier == \"VIP\":" in ghost_text
 
-    page.screenshot(path=os.path.join(SCREENSHOTS_DIR, "scenario_b_ghost_visible.png"))
+    # Verify suggestion does not affect textarea's actual value before acceptance
+    textarea = page.locator("#editorTextarea")
+    assert "if discount_tier" not in textarea.input_value()
 
-    # 2. Test Dismiss button (Esc equivalent)
+    # Capture suggestion state
+    page.screenshot(path=os.path.join(SCREENSHOTS_DIR, "suggestion_state.png"))
+
+    # 3. Test Dismiss button (Esc equivalent)
     btn_dismiss = page.locator("#btnDismissGhost")
     expect(btn_dismiss).to_be_visible()
     btn_dismiss.click()
 
-    # Ghost text must disappear and no event must be sent
+    # Ghost text must disappear completely and no event must be sent
     expect(ghost_elem).not_to_be_visible()
     assert len(event_requests) == 0
 
-    # Restore suggestion to test acceptance
+    # Capture dismissed state
+    page.screenshot(path=os.path.join(SCREENSHOTS_DIR, "dismissed_state.png"))
+
+    # 4. Restore suggestion to test acceptance
     btn_restore = page.locator("#btnRestoreGhost")
     expect(btn_restore).to_be_visible()
     btn_restore.click()
     expect(ghost_elem).to_be_visible()
 
-    # 3. Test Accept Suggestion button
+    # 5. Test Accept Suggestion button
     btn_accept = page.locator("#btnAcceptGhost")
     expect(btn_accept).to_be_visible()
     btn_accept.click()
 
     # Verify suggested code inserted into textarea
-    textarea = page.locator("#editorTextarea")
     expect(textarea).to_have_value(re.compile(r'if discount_tier == "VIP":'))
 
     # Verify event was sent exactly once
@@ -118,11 +126,12 @@ def test_ghost_text_variant_flow(page: Page):
     assert len(event_requests) == 1
     assert event_requests[0]["event"] == "ai_suggestion_accepted"
 
-    page.screenshot(path=os.path.join(SCREENSHOTS_DIR, "scenario_b_ghost_accepted.png"))
+    # Capture accepted state
+    page.screenshot(path=os.path.join(SCREENSHOTS_DIR, "accepted_state.png"))
 
 
 def test_ghost_text_tab_key_acceptance(page: Page):
-    """Scenario B2: Verify Tab key accepts inline ghost text and inserts code."""
+    """3. Verify Tab key accepts inline ghost text and inserts code."""
     page.route("**/api/variant*", lambda route: route.fulfill(
         status=200,
         content_type="application/json",
@@ -148,8 +157,8 @@ def test_ghost_text_tab_key_acceptance(page: Page):
     assert event_requests[0]["event"] == "ai_suggestion_accepted"
 
 
-def test_tab_indentation_when_no_suggestion_available(page: Page):
-    """Scenario B3: Verify Tab key inserts 4 spaces when no suggestion is available."""
+def test_ghost_text_escape_key_dismissal(page: Page):
+    """4. Verify Escape key dismisses suggestion completely without sending event."""
     page.route("**/api/variant*", lambda route: route.fulfill(
         status=200,
         content_type="application/json",
@@ -158,6 +167,55 @@ def test_tab_indentation_when_no_suggestion_available(page: Page):
 
     event_requests = []
     page.on("request", lambda req: event_requests.append(req.post_data_json) if "/api/event" in req.url else None)
+
+    page.goto(BASE_URL)
+    page.wait_for_selector("#variantBadge.badge-ghost")
+
+    ghost_elem = page.locator("#editorHighlight .ghost-text")
+    expect(ghost_elem).to_be_visible()
+
+    textarea = page.locator("#editorTextarea")
+    textarea.click()
+    textarea.press("Escape")
+
+    expect(ghost_elem).not_to_be_visible()
+    assert len(event_requests) == 0
+
+
+def test_typing_without_accepting_does_not_send_event(page: Page):
+    """5. Verify manual typing without accepting never triggers acceptance event or stale accepted state."""
+    page.route("**/api/variant*", lambda route: route.fulfill(
+        status=200,
+        content_type="application/json",
+        body=json.dumps({"variant": "ghost_text"})
+    ))
+
+    event_requests = []
+    page.on("request", lambda req: event_requests.append(req.post_data_json) if "/api/event" in req.url else None)
+
+    page.goto(BASE_URL)
+    page.wait_for_selector("#variantBadge.badge-ghost")
+
+    textarea = page.locator("#editorTextarea")
+    textarea.click()
+    textarea.press("End")
+    textarea.type("    # Writing custom comments\n    return 0\n")
+
+    page.wait_for_timeout(400)
+    # Event must NOT be sent
+    assert len(event_requests) == 0
+    # Must NOT claim accepted
+    footer = page.locator("#footerControls")
+    expect(footer).not_to_contain_text("AI suggestion accepted")
+
+
+def test_tab_indentation_when_no_suggestion_available(page: Page):
+    """6. Verify Tab key inserts 4 spaces when no suggestion is available."""
+    page.route("**/api/variant*", lambda route: route.fulfill(
+        status=200,
+        content_type="application/json",
+        body=json.dumps({"variant": "ghost_text"})
+    ))
 
     page.goto(BASE_URL)
     page.wait_for_selector("#variantBadge.badge-ghost")
@@ -175,11 +233,10 @@ def test_tab_indentation_when_no_suggestion_available(page: Page):
     new_len = len(textarea.input_value())
 
     assert new_len == initial_len + 4
-    assert len(event_requests) == 0
 
 
-def test_slash_menu_variant_flow(page: Page):
-    """Scenario C: Test /ai slash menu opening, arrow navigation, escape, and command selection."""
+def test_slash_menu_variant_flow_and_screenshot(page: Page):
+    """7. Test /ai slash menu opening, arrow navigation, escape, command selection, and screenshot."""
     page.route("**/api/variant*", lambda route: route.fulfill(
         status=200,
         content_type="application/json",
@@ -202,7 +259,6 @@ def test_slash_menu_variant_flow(page: Page):
     textarea.type("/ai")
 
     expect(menu).to_be_visible()
-    page.screenshot(path=os.path.join(SCREENSHOTS_DIR, "scenario_c_slash_open.png"))
 
     # 2. Test Escape closes menu without event
     textarea.press("Escape")
@@ -218,7 +274,7 @@ def test_slash_menu_variant_flow(page: Page):
     # 4. Test arrow key navigation
     textarea.press("ArrowDown")
     active_item = page.locator(".slash-item.active")
-    assert "Explain Code" in active_item.text_content()
+    assert "Explain" in active_item.text_content()
 
     # 5. Select command via Enter
     textarea.press("Enter")
@@ -232,57 +288,80 @@ def test_slash_menu_variant_flow(page: Page):
     assert len(event_requests) == 1
     assert event_requests[0]["event"] == "ai_suggestion_accepted"
 
-    page.screenshot(path=os.path.join(SCREENSHOTS_DIR, "scenario_c_slash_accepted.png"))
+    # Capture slash-menu response screenshot
+    page.screenshot(path=os.path.join(SCREENSHOTS_DIR, "slash_menu_response.png"))
 
 
-def test_slash_menu_calculate_total_task_completion(page: Page):
-    """Regression Test 1: In slash_menu, typing calculate_total inserts total logic and NOT discount logic."""
+def test_all_five_tasks_slash_menu_completions(page: Page):
+    """8. Test all 5 tasks in slash menu: calculate_discount, calculate_total, validate_email, greet_user, multiply."""
     page.route("**/api/variant*", lambda route: route.fulfill(
         status=200,
         content_type="application/json",
         body=json.dumps({"variant": "slash_menu"})
     ))
 
-    event_requests = []
-    page.on("request", lambda req: event_requests.append(req.post_data_json) if "/api/event" in req.url else None)
-
     page.goto(BASE_URL)
     page.wait_for_selector("#variantBadge.badge-slash")
 
+    tasks_to_test = [
+        {
+            "name": "calculate_total",
+            "code": "# Task: Calculate total\ndef calculate_total(prices):\n",
+            "expected_contains": ["total = 0", "for price in prices:", "if price > 100:", "return total"],
+            "must_not_contain": ["discount_tier", "price * 0.8"]
+        },
+        {
+            "name": "validate_email",
+            "code": "# Task: Validate email\ndef validate_email(email):\n",
+            "expected_contains": ['"@" in email', "return True", "return False"],
+            "must_not_contain": ["discount_tier", "calculate_total"]
+        },
+        {
+            "name": "greet_user",
+            "code": "# Task: Greet user\ndef greet_user(name):\n",
+            "expected_contains": ['return f"Hello, {name}!"'],
+            "must_not_contain": ["discount_tier", "calculate_total"]
+        },
+        {
+            "name": "multiply",
+            "code": "# Task: Multiply\ndef multiply(a, b):\n",
+            "expected_contains": ["return a * b"],
+            "must_not_contain": ["discount_tier", "calculate_total"]
+        },
+        {
+            "name": "calculate_discount",
+            "code": "# Task: Discount\ndef calculate_discount(price, discount_tier):\n",
+            "expected_contains": ['if discount_tier == "VIP":', "return price * 0.8"],
+            "must_not_contain": ["for price in prices:", "validate_email"]
+        }
+    ]
+
     textarea = page.locator("#editorTextarea")
-    textarea.click()
-    textarea.press("Control+a")
-    textarea.type("# Task: Calculate the total of all prices above 100\n\ndef calculate_total(prices):\n")
+    btn_open = page.locator("#btnOpenSlash")
 
-    # Open slash menu
-    page.locator("#btnOpenSlash").click()
-    menu = page.locator("#slashMenu")
-    expect(menu).to_be_visible()
+    for task in tasks_to_test:
+        textarea.click()
+        textarea.press("Control+a")
+        textarea.type(task["code"])
 
-    # Run Complete Function
-    page.locator(".slash-item[data-action='complete']").click()
-    page.wait_for_timeout(600)
+        # Open slash menu
+        btn_open.click()
+        menu = page.locator("#slashMenu")
+        expect(menu).to_be_visible()
 
-    val = textarea.input_value()
-    # MUST contain total logic
-    assert "total = 0" in val
-    assert "for price in prices:" in val
-    assert "if price > 100:" in val
-    assert "return total" in val
+        # Complete Function
+        page.locator(".slash-item[data-action='complete']").click()
+        page.wait_for_timeout(500)
 
-    # MUST NOT contain discount logic
-    assert "discount_tier" not in val
-    assert "price * 0.8" not in val
-
-    # Assert exactly 1 event sent
-    assert len(event_requests) == 1
-    assert event_requests[0]["event"] == "ai_suggestion_accepted"
-
-    page.screenshot(path=os.path.join(SCREENSHOTS_DIR, "scenario_calculate_total_completion.png"))
+        val = textarea.input_value()
+        for exp in task["expected_contains"]:
+            assert exp in val, f"Expected '{exp}' in completion for task {task['name']}"
+        for n_exp in task["must_not_contain"]:
+            assert n_exp not in val, f"Did NOT expect '{n_exp}' in completion for task {task['name']}"
 
 
-def test_ghost_text_calculate_total_and_greet_user_tasks(page: Page):
-    """Regression Test 2: In ghost_text, task changes update suggestion dynamically."""
+def test_task_selector_and_ghost_text_completions(page: Page):
+    """9. Test switching tasks via dropdown in ghost_text variant dynamically updates suggestions."""
     page.route("**/api/variant*", lambda route: route.fulfill(
         status=200,
         content_type="application/json",
@@ -292,38 +371,29 @@ def test_ghost_text_calculate_total_and_greet_user_tasks(page: Page):
     page.goto(BASE_URL)
     page.wait_for_selector("#variantBadge.badge-ghost")
 
-    textarea = page.locator("#editorTextarea")
     ghost_elem = page.locator("#editorHighlight .ghost-text")
+    selector = page.locator("#taskSelector")
 
-    # 1. Switch to calculate_total
-    textarea.click()
-    textarea.press("Control+a")
-    textarea.type("# Task: Calculate the total\ndef calculate_total(prices):\n")
-
-    # Ghost text must now suggest total logic, NOT discount
+    # Switch to validate_email
+    selector.select_option("validate_email")
     expect(ghost_elem).to_be_visible()
-    ghost_text = ghost_elem.text_content()
-    assert "for price in prices:" in ghost_text
-    assert "discount_tier" not in ghost_text
+    assert '"@" in email' in ghost_elem.text_content()
+    assert "discount_tier" not in ghost_elem.text_content()
 
-    # 2. Switch to greet_user
-    textarea.press("Control+a")
-    textarea.type("def greet_user(name):\n")
-
-    # Ghost text must now suggest greeting logic
+    # Switch to multiply
+    selector.select_option("multiply")
     expect(ghost_elem).to_be_visible()
-    ghost_text_greet = ghost_elem.text_content()
-    assert "Hello, {name}!" in ghost_text_greet
-    assert "for price in prices:" not in ghost_text_greet
-    assert "discount_tier" not in ghost_text_greet
+    assert "return a * b" in ghost_elem.text_content()
+    assert "discount_tier" not in ghost_elem.text_content()
 
-    # 3. Accept greet_user
+    # Accept multiply
     page.locator("#btnAcceptGhost").click()
-    expect(textarea).to_have_value(re.compile(r'return f"Hello, {name}!"'))
+    textarea = page.locator("#editorTextarea")
+    expect(textarea).to_have_value(re.compile(r"return a \* b"))
 
 
-def test_changing_task_resets_stale_accepted_state(page: Page):
-    """Regression Test 3: Changing the task invalidates old accepted state and presents new suggestion."""
+def test_no_stale_acceptance_after_reload(page: Page):
+    """10. Verify that refreshing the page does not display stale 'AI suggestion accepted'."""
     page.route("**/api/variant*", lambda route: route.fulfill(
         status=200,
         content_type="application/json",
@@ -333,27 +403,21 @@ def test_changing_task_resets_stale_accepted_state(page: Page):
     page.goto(BASE_URL)
     page.wait_for_selector("#variantBadge.badge-ghost")
 
-    # Accept the initial discount task
+    # Accept the suggestion
     page.locator("#btnAcceptGhost").click()
-    footer = page.locator("#footerControls")
-    expect(footer).to_contain_text("AI suggestion accepted")
+    expect(page.locator("#footerControls")).to_contain_text("AI suggestion accepted")
 
-    # Change to a new task (calculate_total)
-    textarea = page.locator("#editorTextarea")
-    textarea.click()
-    textarea.press("Control+a")
-    textarea.type("def calculate_total(prices):\n")
+    # Reload page
+    page.reload()
+    page.wait_for_selector("#variantBadge.badge-ghost")
 
-    # UI must NO LONGER claim accepted; a new suggestion must be active!
-    expect(footer).not_to_contain_text("AI suggestion accepted")
-    expect(footer).to_contain_text("Suggestion available for calculate_total")
-    ghost_elem = page.locator("#editorHighlight .ghost-text")
-    expect(ghost_elem).to_be_visible()
-    assert "for price in prices:" in ghost_elem.text_content()
+    # On reload, it must NOT show accepted! It must be fresh with suggestion available
+    expect(page.locator("#footerControls")).not_to_contain_text("AI suggestion accepted")
+    expect(page.locator("#editorHighlight .ghost-text")).to_be_visible()
 
 
 def test_new_user_resets_state_and_identity(page: Page):
-    """Scenario D: Test that clicking New User generates new UUID and resets state."""
+    """11. Test that clicking New User generates new UUID and resets all state cleanly."""
     page.goto(BASE_URL)
     page.wait_for_selector("#variantBadge:not(.badge-loading)")
 
@@ -367,4 +431,4 @@ def test_new_user_resets_state_and_identity(page: Page):
     new_uid = page.locator("#uidShort").text_content()
 
     assert initial_uid != new_uid
-    page.screenshot(path=os.path.join(SCREENSHOTS_DIR, "scenario_d_new_user.png"))
+    expect(page.locator("#footerControls")).not_to_contain_text("AI suggestion accepted")

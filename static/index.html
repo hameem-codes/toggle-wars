@@ -15,6 +15,9 @@
       --accent: #6366f1;
       --accent-hover: #4f46e5;
       --accent-ghost: rgba(99, 102, 241, 0.15);
+      --cyan: #38bdf8;
+      --cyan-border: rgba(56, 189, 248, 0.4);
+      --cyan-bg: rgba(56, 189, 248, 0.08);
       --success: #10b981;
       --danger: #ef4444;
       --warning: #f59e0b;
@@ -156,6 +159,16 @@
       background: var(--accent-hover);
     }
 
+    button.btn-cyan {
+      background: #0284c7;
+      border-color: #0284c7;
+      color: white;
+    }
+
+    button.btn-cyan:hover:not(:disabled) {
+      background: #0369a1;
+    }
+
     button.btn-subtle {
       background: transparent;
       border-color: transparent;
@@ -165,6 +178,11 @@
     button.btn-subtle:hover:not(:disabled) {
       background: var(--bg-surface-elevated);
       color: var(--text-main);
+    }
+
+    button.btn-sm {
+      padding: 0.25rem 0.6rem;
+      font-size: 0.75rem;
     }
 
     button.btn:disabled {
@@ -258,6 +276,14 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .editor-header-left {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
     }
 
     .editor-tab {
@@ -278,6 +304,33 @@
       color: #38bdf8;
     }
 
+    .task-selector-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .task-selector-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .task-selector {
+      background: var(--bg-surface-elevated);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      padding: 0.25rem 0.6rem;
+      border-radius: 5px;
+      font-size: 0.78rem;
+      font-family: var(--font-sans);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .task-selector:focus {
+      border-color: #38bdf8;
+    }
+
     .editor-actions {
       display: flex;
       align-items: center;
@@ -290,9 +343,11 @@
       font-family: var(--font-mono);
       font-size: 0.9rem;
       line-height: 1.6;
-      height: 380px;
+      min-height: 380px;
+      max-height: 520px;
       position: relative;
       background: var(--bg-surface);
+      overflow-y: auto;
     }
 
     .line-numbers {
@@ -316,16 +371,16 @@
     .editor-workspace {
       flex: 1;
       position: relative;
-      overflow: hidden;
-      height: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      background: var(--bg-surface);
     }
 
-    .editor-highlight, .editor-textarea {
-      position: absolute;
-      top: 0;
-      left: 0;
+    /* Textarea: Visible, crisp, native editing without transparent text */
+    .editor-textarea {
       width: 100%;
-      height: 100%;
+      min-height: 180px;
       padding: 1rem;
       margin: 0;
       border: none;
@@ -336,47 +391,78 @@
       word-break: break-word;
       tab-size: 4;
       box-sizing: border-box;
-      overflow-y: auto;
-    }
-
-    .editor-highlight {
-      pointer-events: none;
-      z-index: 1;
-      color: #cbd5e1;
       background: transparent;
-    }
-
-    .editor-textarea {
-      z-index: 2;
-      background: transparent;
-      color: transparent;
-      caret-color: #f8fafc;
-      resize: none;
+      color: #e2e4f0;
+      caret-color: #38bdf8;
+      resize: vertical;
       outline: none;
     }
 
     .editor-textarea::selection {
       background: rgba(99, 102, 241, 0.4);
-      color: transparent;
+      color: #fff;
     }
 
-    /* Syntax Highlighting */
-    .code-keyword { color: #f472b6; font-weight: 600; }
-    .code-func { color: #38bdf8; }
-    .code-param { color: #fb923c; }
-    .code-comment { color: #64748b; font-style: italic; }
-    .code-string { color: #a3e635; }
-    .code-number { color: #c084fc; }
+    /* Dedicated Ghost Text Suggestion Card (Variant A) */
+    .ghost-suggestion-card {
+      margin: 0.5rem 1rem 1rem 1rem;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1.5px dashed var(--cyan-border);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+      animation: fadeIn 0.15s ease-out;
+    }
 
-    /* Ghost Text Suggestion (Variant A) */
+    .ghost-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .ghost-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      padding: 0.2rem 0.55rem;
+      border-radius: 4px;
+    }
+
+    .ghost-keys {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .ghost-card-content {
+      background: rgba(2, 6, 23, 0.4);
+      border: 1px solid rgba(56, 189, 248, 0.15);
+      border-radius: 6px;
+      padding: 0.65rem 0.85rem;
+      margin-bottom: 0.65rem;
+    }
+
     .ghost-text {
-      color: #38bdf8 !important;
-      opacity: 0.78;
+      color: #7dd3fc !important;
       font-style: italic;
-      background: rgba(56, 189, 248, 0.08);
-      border-left: 2px solid #38bdf8;
-      padding: 0 4px;
-      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .ghost-card-footer {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
     }
 
     /* Editor Toolbar / Interaction Bar */
@@ -421,7 +507,7 @@
       border-radius: 8px;
       box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7);
       z-index: 50;
-      width: 320px;
+      width: 340px;
       max-width: calc(100% - 20px);
       overflow: hidden;
       animation: fadeIn 0.15s ease-out;
@@ -584,9 +670,21 @@
 
     <div class="editor-card">
       <div class="editor-header">
-        <div class="editor-tab">
-          <span class="editor-tab-icon">🐍</span>
-          <span>example.py</span>
+        <div class="editor-header-left">
+          <div class="editor-tab">
+            <span class="editor-tab-icon">🐍</span>
+            <span id="editorTabFilename">example.py</span>
+          </div>
+          <div class="task-selector-wrapper">
+            <label for="taskSelector" class="task-selector-label">Task:</label>
+            <select id="taskSelector" class="task-selector">
+              <option value="calculate_discount">calculate_discount (Tiered discount)</option>
+              <option value="calculate_total">calculate_total (Prices > 100)</option>
+              <option value="validate_email">validate_email (Email format)</option>
+              <option value="greet_user">greet_user (User greeting)</option>
+              <option value="multiply">multiply (Two numbers)</option>
+            </select>
+          </div>
         </div>
         <div class="editor-actions">
           <span id="editorStatusHint" style="font-size: 0.75rem; color: var(--text-muted);"></span>
@@ -597,10 +695,7 @@
         <div class="line-numbers" id="lineNumbers"></div>
 
         <div class="editor-workspace" id="editorWorkspace">
-          <!-- Syntax Highlight Layer (Mirrors textarea content + inline ghost text) -->
-          <pre class="editor-highlight" id="editorHighlight" aria-hidden="true"></pre>
-
-          <!-- Native Interactive Textarea -->
+          <!-- Native Visible Textarea: Clean, readable, no transparent text -->
           <textarea
             class="editor-textarea"
             id="editorTextarea"
@@ -610,6 +705,28 @@
             autocapitalize="off"
             placeholder="Write Python code here..."
           ></textarea>
+
+          <!-- Dedicated Ghost Text Suggestion Card (Variant A) -->
+          <!-- Preserves selector #editorHighlight .ghost-text for test compatibility -->
+          <div id="editorHighlight" class="ghost-suggestion-card" style="display: none;">
+            <div class="ghost-card-header">
+              <span class="ghost-badge">⚡ AI Inline Suggestion</span>
+              <span class="ghost-keys">
+                <span class="kbd">Tab</span> Accept &bull; <span class="kbd">Esc</span> Dismiss
+              </span>
+            </div>
+            <div class="ghost-card-content">
+              <pre class="ghost-text" id="ghostTextContent"></pre>
+            </div>
+            <div class="ghost-card-footer">
+              <button id="btnAcceptGhost" class="btn btn-cyan btn-sm">
+                <span>✓</span> Accept Suggestion (Tab)
+              </button>
+              <button id="btnDismissGhost" class="btn btn-subtle btn-sm">
+                <span>✕</span> Dismiss (Esc)
+              </button>
+            </div>
+          </div>
 
           <!-- Floating Slash Menu for Variant B -->
           <div id="slashMenu" class="slash-menu" style="display: none;">
@@ -626,14 +743,14 @@
             </div>
             <div class="slash-item" data-action="explain">
               <div>
-                <div>📝 Explain Code</div>
+                <div id="slashItemExplainTitle">📝 Explain Code</div>
                 <div class="slash-item-desc" id="slashItemExplainDesc">Generate docstring explanation</div>
               </div>
               <span class="kbd">↵ Enter</span>
             </div>
             <div class="slash-item" data-action="tests">
               <div>
-                <div>🧪 Add Tests</div>
+                <div id="slashItemTestsTitle">🧪 Add Tests</div>
                 <div class="slash-item-desc" id="slashItemTestsDesc">Add test assertions</div>
               </div>
               <span class="kbd">↵ Enter</span>
@@ -654,18 +771,18 @@
 
   <script>
     const PRIMARY_METRIC_EVENT = "ai_suggestion_accepted";
-    const STARTER_CODE =
-`# Toggle Wars - Python Code Playground
-# Task: Complete the calculate_discount function
-def calculate_discount(price, discount_tier):
-`;
 
-    // Task-aware completions database
+    // Task-aware completions database supporting all 5 required tasks
     const TASK_COMPLETIONS = {
       calculate_discount: {
         key: "calculate_discount",
         name: "calculate_discount",
         desc: "Calculate tiered price discounts",
+        starter:
+`# Toggle Wars - Python Code Playground
+# Task: Complete the calculate_discount function
+def calculate_discount(price, discount_tier):
+`,
         complete:
 `    if discount_tier == "VIP":
         return price * 0.8
@@ -693,6 +810,11 @@ assert calculate_discount(100, "MEMBER") == 90.0
         key: "calculate_total",
         name: "calculate_total",
         desc: "Calculate sum of prices above 100",
+        starter:
+`# Toggle Wars - Python Code Playground
+# Task: Calculate the total of all prices above 100
+def calculate_total(prices):
+`,
         complete:
 `    total = 0
     for price in prices:
@@ -713,10 +835,42 @@ assert calculate_total([50, 120, 200]) == 320
 assert calculate_total([10, 20, 100]) == 0
 `
       },
+      validate_email: {
+        key: "validate_email",
+        name: "validate_email",
+        desc: "Validate email address format",
+        starter:
+`# Toggle Wars - Python Code Playground
+# Task: Validate email address format
+def validate_email(email):
+`,
+        complete:
+`    if "@" in email and "." in email.split("@")[-1]:
+        return True
+    return False
+`,
+        explain:
+`    """
+    Validate that an email string contains '@' and a domain with '.'.
+    """
+    return "@" in email and "." in email
+`,
+        tests:
+`
+# Test cases for validate_email:
+assert validate_email("user@example.com") is True
+assert validate_email("invalid-email") is False
+`
+      },
       greet_user: {
         key: "greet_user",
         name: "greet_user",
         desc: "Return greeting for user",
+        starter:
+`# Toggle Wars - Python Code Playground
+# Task: Return a personalized greeting for user
+def greet_user(name):
+`,
         complete:
 `    return f"Hello, {name}!"
 `,
@@ -724,12 +878,38 @@ assert calculate_total([10, 20, 100]) == 0
 `    """
     Return a friendly personalized greeting for the user.
     """
+    return f"Hello, {name}!"
 `,
         tests:
 `
 # Test cases for greet_user:
 assert greet_user("Alice") == "Hello, Alice!"
 assert greet_user("Bob") == "Hello, Bob!"
+`
+      },
+      multiply: {
+        key: "multiply",
+        name: "multiply",
+        desc: "Multiply two numbers",
+        starter:
+`# Toggle Wars - Python Code Playground
+# Task: Multiply two numbers
+def multiply(a, b):
+`,
+        complete:
+`    return a * b
+`,
+        explain:
+`    """
+    Return the product of two numbers a and b.
+    """
+    return a * b
+`,
+        tests:
+`
+# Test cases for multiply:
+assert multiply(3, 4) == 12
+assert multiply(-2, 5) == -10
 `
       }
     };
@@ -742,21 +922,19 @@ assert greet_user("Bob") == "Hello, Bob!"
     let activeSlashIndex = 0;
 
     const textarea = document.getElementById("editorTextarea");
-    const highlight = document.getElementById("editorHighlight");
+    const ghostCard = document.getElementById("editorHighlight");
+    const ghostTextContent = document.getElementById("ghostTextContent");
     const lineNumbers = document.getElementById("lineNumbers");
+    const taskSelector = document.getElementById("taskSelector");
 
-    // --- Task Detection ---
+    // --- Task Detection & Selection ---
     function detectCurrentTask(code) {
-      if (!code) return null;
-      if (code.includes("calculate_total")) {
-        return TASK_COMPLETIONS.calculate_total;
-      }
-      if (code.includes("greet_user")) {
-        return TASK_COMPLETIONS.greet_user;
-      }
-      if (code.includes("calculate_discount")) {
-        return TASK_COMPLETIONS.calculate_discount;
-      }
+      if (!code) return TASK_COMPLETIONS.calculate_discount;
+      if (code.includes("calculate_total")) return TASK_COMPLETIONS.calculate_total;
+      if (code.includes("validate_email")) return TASK_COMPLETIONS.validate_email;
+      if (code.includes("greet_user")) return TASK_COMPLETIONS.greet_user;
+      if (code.includes("multiply")) return TASK_COMPLETIONS.multiply;
+      if (code.includes("calculate_discount")) return TASK_COMPLETIONS.calculate_discount;
 
       // Generic function fallback
       const match = code.match(/def\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*\((.*?)\):/);
@@ -771,7 +949,7 @@ assert greet_user("Bob") == "Hello, Bob!"
           tests: `\n# Tests for ${fnName}:\nassert ${fnName}() is not None\n`
         };
       }
-      return null;
+      return TASK_COMPLETIONS.calculate_discount;
     }
 
     function isTaskCompletedInCode(task, code) {
@@ -782,8 +960,14 @@ assert greet_user("Bob") == "Hello, Bob!"
       if (task.key === "calculate_total") {
         return code.includes("for price in prices:") || code.includes("total += price");
       }
+      if (task.key === "validate_email") {
+        return code.includes("if \"@\" in email") || code.includes("return True");
+      }
       if (task.key === "greet_user") {
         return code.includes("Hello, {name}!");
+      }
+      if (task.key === "multiply") {
+        return code.includes("return a * b");
       }
       return code.includes(task.complete.trim());
     }
@@ -791,11 +975,12 @@ assert greet_user("Bob") == "Hello, Bob!"
     function hasGhostSuggestionAvailable() {
       if (currentVariant !== "ghost_text") return false;
       if (isDismissed) return false;
+      if (isAccepted) return false;
 
       const task = detectCurrentTask(textarea.value);
       if (!task) return false;
 
-      // Suggestion available only if the code does not already contain this task's implementation
+      // Available only if code does not already contain this task's implementation
       return !isTaskCompletedInCode(task, textarea.value);
     }
 
@@ -821,7 +1006,9 @@ assert greet_user("Bob") == "Hello, Bob!"
       isAccepted = false;
       isDismissed = false;
       lastDetectedTaskKey = null;
-      textarea.value = STARTER_CODE;
+
+      const selectedTask = TASK_COMPLETIONS[taskSelector.value] || TASK_COMPLETIONS.calculate_discount;
+      textarea.value = selectedTask.starter;
 
       hideSlashMenu();
       updateIdentityDisplay();
@@ -834,97 +1021,79 @@ assert greet_user("Bob") == "Hello, Bob!"
       document.getElementById("uidShort").parentElement.title = "Identity UUID: " + currentUid;
     }
 
-    // --- Syntax Highlighting & Syncing ---
-    function highlightPython(text) {
-      const tokenRegex = /(#.*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|\b(def|return|if|elif|else|for|while|in|import|from|class|assert|pass|and|or|not|None|True|False)\b|\b([a-zA-Z_][a-zA-Z0-9_]*)(?=\s*\()|(\b\d+(?:\.\d+)?\b)/g;
-
-      let result = "";
-      let lastIndex = 0;
-      let match;
-
-      while ((match = tokenRegex.exec(text)) !== null) {
-        result += escapeHtml(text.slice(lastIndex, match.index));
-        const [full, comment, str, keyword, func, num] = match;
-
-        if (comment) {
-          result += `<span class="code-comment">${escapeHtml(comment)}</span>`;
-        } else if (str) {
-          result += `<span class="code-string">${escapeHtml(str)}</span>`;
-        } else if (keyword) {
-          result += `<span class="code-keyword">${escapeHtml(keyword)}</span>`;
-        } else if (func) {
-          result += `<span class="code-func">${escapeHtml(func)}</span>`;
-        } else if (num) {
-          result += `<span class="code-number">${escapeHtml(num)}</span>`;
-        } else {
-          result += escapeHtml(full);
-        }
-        lastIndex = tokenRegex.lastIndex;
-      }
-      result += escapeHtml(text.slice(lastIndex));
-      return result;
-    }
-
+    // --- Editor Display & Line Numbers Sync ---
     function updateEditorDisplay() {
       const text = textarea.value;
       const currentTask = detectCurrentTask(text);
 
-      // Check task changes to invalidate stale dismiss/accepted state
+      // Invalidate dismiss and accepted state if user switches task context
       if (currentTask && currentTask.key !== lastDetectedTaskKey) {
         lastDetectedTaskKey = currentTask.key;
+        isAccepted = false;
         isDismissed = false;
+        // Also sync task selector dropdown if matching known key
+        if (TASK_COMPLETIONS[currentTask.key] && taskSelector.value !== currentTask.key) {
+          taskSelector.value = currentTask.key;
+        }
       }
 
-      // Determine task completion dynamically based on editor content
-      isAccepted = currentTask ? isTaskCompletedInCode(currentTask, text) : false;
+      // If user edits code so it no longer has the accepted completion, reset isAccepted
+      if (currentTask && !isTaskCompletedInCode(currentTask, text)) {
+        isAccepted = false;
+      }
 
-      // Update Slash menu item descriptions to match current task
+      // Update Slash menu item labels for current task
       if (currentTask) {
-        const titleEl = document.getElementById("slashItemCompleteTitle");
-        const descEl = document.getElementById("slashItemCompleteDesc");
-        if (titleEl) titleEl.textContent = `⚡ Complete ${currentTask.name}`;
-        if (descEl) descEl.textContent = currentTask.desc;
+        const titleComplete = document.getElementById("slashItemCompleteTitle");
+        const descComplete = document.getElementById("slashItemCompleteDesc");
+        const titleExplain = document.getElementById("slashItemExplainTitle");
+        const titleTests = document.getElementById("slashItemTestsTitle");
+
+        if (titleComplete) titleComplete.textContent = `⚡ Complete ${currentTask.name}`;
+        if (descComplete) descComplete.textContent = currentTask.desc;
+        if (titleExplain) titleExplain.textContent = `📝 Explain ${currentTask.name}`;
+        if (titleTests) titleTests.textContent = `🧪 Add Tests for ${currentTask.name}`;
       }
 
-      // Calculate lines
-      let totalLines = text.split("\n").length;
-      if (hasGhostSuggestionAvailable() && currentTask) {
-        totalLines += currentTask.complete.split("\n").length - 1;
-      }
+      // Sync Line Numbers
+      const totalLines = text.split("\n").length;
       let lineHtml = "";
-      for (let i = 1; i <= Math.max(totalLines, 10); i++) {
+      for (let i = 1; i <= Math.max(totalLines, 8); i++) {
         lineHtml += `<span>${i}</span>`;
       }
       lineNumbers.innerHTML = lineHtml;
 
-      // Render highlighted code + task-specific ghost text
-      let renderedHtml = highlightPython(text);
+      // Handle Ghost Text Card Visibility (Separate from actual textarea)
       if (hasGhostSuggestionAvailable() && currentTask) {
-        renderedHtml += `<span class="ghost-text">${escapeHtml(currentTask.complete)}</span>`;
+        ghostTextContent.textContent = currentTask.complete;
+        ghostCard.style.display = "block";
+      } else {
+        ghostCard.style.display = "none";
       }
-      highlight.innerHTML = renderedHtml;
 
-      // Update control bars
+      // Render Controls
       if (currentVariant === "ghost_text") {
         renderGhostTextControls();
       } else if (currentVariant === "slash_menu") {
         renderSlashMenuControls();
       }
-
-      // Sync scroll
-      highlight.scrollTop = textarea.scrollTop;
-      highlight.scrollLeft = textarea.scrollLeft;
-      lineNumbers.scrollTop = textarea.scrollTop;
     }
 
-    // Sync scrolling
-    textarea.addEventListener("scroll", () => {
-      highlight.scrollTop = textarea.scrollTop;
-      highlight.scrollLeft = textarea.scrollLeft;
-      lineNumbers.scrollTop = textarea.scrollTop;
+    // Task Selector Change Handler
+    taskSelector.addEventListener("change", (e) => {
+      const selectedKey = e.target.value;
+      const task = TASK_COMPLETIONS[selectedKey];
+      if (task) {
+        textarea.value = task.starter;
+        isAccepted = false;
+        isDismissed = false;
+        lastDetectedTaskKey = task.key;
+        hideSlashMenu();
+        updateEditorDisplay();
+      }
     });
 
-    // Native typing event: triggers update, detects /ai in slash_menu
+    // Native typing event: triggers display update and detects /ai
     textarea.addEventListener("input", () => {
       updateEditorDisplay();
 
@@ -988,12 +1157,12 @@ assert greet_user("Bob") == "Hello, Bob!"
         badge.className = "badge badge-ghost";
         text.textContent = "Variant: ghost_text (Automatic)";
         bannerTitle.textContent = "Variant A: Automatic Ghost Text";
-        bannerDesc.textContent = "AI suggestions appear automatically as low-opacity inline ghost text for the current task. Press Tab or click 'Accept Suggestion' to accept.";
+        bannerDesc.textContent = "AI suggestions appear automatically as dedicated inline suggestions for the current task. Press Tab or click 'Accept Suggestion' to accept.";
       } else if (currentVariant === "slash_menu") {
         badge.className = "badge badge-slash";
         text.textContent = "Variant: slash_menu (On-Demand)";
         bannerTitle.textContent = "Variant B: On-Demand /ai Slash Menu";
-        bannerDesc.textContent = "AI suggestions are requested explicitly. Type /ai in the editor or click 'Open /ai Menu' to trigger commands.";
+        bannerDesc.textContent = "AI suggestions are requested explicitly. Type /ai in the editor or click 'Open /ai Menu' to trigger task-aware commands.";
       }
 
       updateEditorDisplay();
@@ -1004,6 +1173,21 @@ assert greet_user("Bob") == "Hello, Bob!"
       const footerControls = document.getElementById("footerControls");
       const hint = document.getElementById("editorStatusHint");
       const currentTask = detectCurrentTask(textarea.value);
+
+      // Dedicated action button event listeners inside ghost card
+      const btnAccept = document.getElementById("btnAcceptGhost");
+      const btnDismiss = document.getElementById("btnDismissGhost");
+      if (btnAccept) {
+        btnAccept.onclick = () => {
+          if (currentTask) acceptSuggestion(currentTask.complete);
+        };
+      }
+      if (btnDismiss) {
+        btnDismiss.onclick = () => {
+          isDismissed = true;
+          updateEditorDisplay();
+        };
+      }
 
       if (isAccepted) {
         footerControls.innerHTML = `<span style="color: var(--success); font-size: 0.8rem; font-weight: 500;">✓ AI suggestion accepted and inserted.</span>`;
@@ -1021,10 +1205,13 @@ assert greet_user("Bob") == "Hello, Bob!"
           </div>
         `;
         if (hint) hint.textContent = "Suggestion dismissed";
-        document.getElementById("btnRestoreGhost").addEventListener("click", () => {
-          isDismissed = false;
-          updateEditorDisplay();
-        });
+        const btnRestore = document.getElementById("btnRestoreGhost");
+        if (btnRestore) {
+          btnRestore.onclick = () => {
+            isDismissed = false;
+            updateEditorDisplay();
+          };
+        }
         return;
       }
 
@@ -1034,24 +1221,9 @@ assert greet_user("Bob") == "Hello, Bob!"
             <span style="color: #38bdf8; font-weight: 500;">💡 Suggestion available for ${escapeHtml(currentTask.name)}:</span>
             <span><span class="kbd">Tab</span> Accept</span>
             <span><span class="kbd">Esc</span> Dismiss</span>
-            <button id="btnAcceptGhost" class="btn btn-primary" style="padding: 0.25rem 0.65rem; font-size: 0.75rem; margin-left: 0.4rem;">
-              Accept Suggestion (Tab)
-            </button>
-            <button id="btnDismissGhost" class="btn btn-subtle" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;">
-              Dismiss (Esc)
-            </button>
           </div>
         `;
         if (hint) hint.textContent = "Inline suggestion active";
-
-        document.getElementById("btnAcceptGhost").addEventListener("click", () => {
-          acceptSuggestion(currentTask.complete);
-        });
-
-        document.getElementById("btnDismissGhost").addEventListener("click", () => {
-          isDismissed = true;
-          updateEditorDisplay();
-        });
       } else {
         footerControls.innerHTML = `<span style="color: var(--text-muted); font-size: 0.8rem;">Type Python code. Tab for indentation.</span>`;
         if (hint) hint.textContent = "Ready";
@@ -1081,16 +1253,17 @@ assert greet_user("Bob") == "Hello, Bob!"
       `;
       if (hint) hint.textContent = "Type /ai to trigger";
 
-      document.getElementById("btnOpenSlash").addEventListener("click", () => {
-        openSlashMenu();
-      });
+      const btnOpen = document.getElementById("btnOpenSlash");
+      if (btnOpen) {
+        btnOpen.onclick = openSlashMenu;
+      }
 
       const menu = document.getElementById("slashMenu");
       menu.querySelectorAll(".slash-item").forEach(item => {
         item.onclick = () => {
           const actionKey = item.getAttribute("data-action");
           hideSlashMenu();
-          const task = detectCurrentTask(textarea.value) || TASK_COMPLETIONS.calculate_discount;
+          const task = detectCurrentTask(textarea.value);
           const codeToInsert = task[actionKey] || task.complete;
           triggerActionWithThinking(codeToInsert);
         };
@@ -1127,7 +1300,7 @@ assert greet_user("Bob") == "Hello, Bob!"
       `;
       setTimeout(() => {
         acceptSuggestion(code);
-      }, 350);
+      }, 300);
     }
 
     // --- Genuine Acceptance & Conversion Tracking ---
@@ -1142,7 +1315,6 @@ assert greet_user("Bob") == "Hello, Bob!"
         textarea.value = currentVal.trimEnd() + "\n" + code;
       }
       isAccepted = true;
-      localStorage.setItem("toggle_wars_accepted_" + currentUid, "true");
       updateEditorDisplay();
 
       const hint = document.getElementById("editorStatusHint");
@@ -1151,7 +1323,7 @@ assert greet_user("Bob") == "Hello, Bob!"
       const footerControls = document.getElementById("footerControls");
       footerControls.innerHTML = `<span style="color: var(--success); font-size: 0.8rem; font-weight: 500;">✓ AI suggestion accepted and inserted.</span>`;
 
-      // Send conversion event strictly on genuine acceptance
+      // Send conversion event strictly on genuine explicit acceptance
       try {
         const response = await fetch("/api/event", {
           method: "POST",
@@ -1165,7 +1337,6 @@ assert greet_user("Bob") == "Hello, Bob!"
         if (response.status === 204) {
           showToast("AI accepted · First-use conversion recorded");
         } else {
-          console.warn("Event response status:", response.status);
           showToast("AI suggestion inserted");
         }
       } catch (err) {
@@ -1197,7 +1368,7 @@ assert greet_user("Bob") == "Hello, Bob!"
           hideSlashMenu();
           const selectedItem = items[activeSlashIndex];
           const actionKey = selectedItem ? selectedItem.getAttribute("data-action") : "complete";
-          const task = detectCurrentTask(textarea.value) || TASK_COMPLETIONS.calculate_discount;
+          const task = detectCurrentTask(textarea.value);
           const codeToInsert = task[actionKey] || task.complete;
           triggerActionWithThinking(codeToInsert);
           return;
@@ -1279,7 +1450,7 @@ assert greet_user("Bob") == "Hello, Bob!"
 
     window.addEventListener("DOMContentLoaded", () => {
       currentUid = getOrCreateUid();
-      textarea.value = STARTER_CODE;
+      textarea.value = TASK_COMPLETIONS.calculate_discount.starter;
       isAccepted = false;
       isDismissed = false;
 
