@@ -1093,18 +1093,31 @@ assert multiply(-2, 5) == -10
       }
     });
 
-    // Native typing event: triggers display update and detects /ai
+    // Sync slash-menu popup lifecycle with editor content and cursor position
+    function syncSlashMenuLifecycle() {
+      if (currentVariant !== "slash_menu") return;
+      const val = textarea.value;
+      const cursorPos = textarea.selectionStart;
+      const beforeCursor = val.slice(0, cursorPos);
+      if (beforeCursor.endsWith("/ai")) {
+        openSlashMenu();
+      } else {
+        hideSlashMenu();
+      }
+    }
+
+    // Native typing event: triggers display update and syncs slash-menu lifecycle
     textarea.addEventListener("input", () => {
       updateEditorDisplay();
+      syncSlashMenuLifecycle();
+    });
 
-      if (currentVariant === "slash_menu") {
-        const val = textarea.value;
-        const cursorPos = textarea.selectionStart;
-        const beforeCursor = val.slice(0, cursorPos);
-        if (beforeCursor.endsWith("/ai")) {
-          openSlashMenu();
-        }
+    // Editor keyup event: handles cursor movement away from /ai trigger without breaking navigation
+    textarea.addEventListener("keyup", (e) => {
+      if (e.key === "ArrowUp" || e.key === "ArrowDown" || e.key === "Escape" || e.key === "Enter" || e.key === "Shift" || e.key === "Control" || e.key === "Alt") {
+        return;
       }
+      syncSlashMenuLifecycle();
     });
 
     // --- Experiment Assignment Fetching ---

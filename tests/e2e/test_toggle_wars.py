@@ -292,6 +292,59 @@ def test_slash_menu_variant_flow_and_screenshot(page: Page):
     page.screenshot(path=os.path.join(SCREENSHOTS_DIR, "slash_menu_response.png"))
 
 
+def test_slash_menu_popup_lifecycle(page: Page):
+    """7b. Regression test: Verify popup lifecycle on type /ai, delete trigger, retype, navigate, and escape."""
+    page.route("**/api/variant*", lambda route: route.fulfill(
+        status=200,
+        content_type="application/json",
+        body=json.dumps({"variant": "slash_menu"})
+    ))
+
+    page.goto(BASE_URL)
+    page.wait_for_selector("#variantBadge.badge-slash")
+
+    menu = page.locator("#slashMenu")
+    textarea = page.locator("#editorTextarea")
+    textarea.click()
+    textarea.press("End")
+
+    # 1. Type /ai -> popup opens
+    expect(menu).not_to_be_visible()
+    textarea.type("/ai")
+    expect(menu).to_be_visible()
+
+    # 2. Delete /ai -> popup closes
+    textarea.press("Backspace")  # removes 'i' -> ends with '/a'
+    expect(menu).not_to_be_visible()
+
+    textarea.press("Backspace")  # removes '/'
+    expect(menu).not_to_be_visible()
+
+    # 3. Type /ai again -> popup reopens
+    textarea.type("/ai")
+    expect(menu).to_be_visible()
+
+    # 4. Navigate commands -> popup remains open
+    textarea.press("ArrowDown")
+    expect(menu).to_be_visible()
+    active_item = page.locator(".slash-item.active")
+    assert "Explain" in active_item.text_content()
+
+    textarea.press("ArrowDown")
+    expect(menu).to_be_visible()
+    active_item = page.locator(".slash-item.active")
+    assert "Tests" in active_item.text_content()
+
+    textarea.press("ArrowUp")
+    expect(menu).to_be_visible()
+    active_item = page.locator(".slash-item.active")
+    assert "Explain" in active_item.text_content()
+
+    # 5. Press Escape -> popup closes
+    textarea.press("Escape")
+    expect(menu).not_to_be_visible()
+
+
 def test_all_five_tasks_slash_menu_completions(page: Page):
     """8. Test all 5 tasks in slash menu: calculate_discount, calculate_total, validate_email, greet_user, multiply."""
     page.route("**/api/variant*", lambda route: route.fulfill(
