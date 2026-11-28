@@ -7,7 +7,7 @@
 
 > An experiment comparing automatic Ghost Text suggestions with an explicitly invoked AI Slash Menu to understand which interaction leads to higher first successful AI acceptance.
 
-![Toggle Wars — Editor Playground with Inline Ghost Text](screenshots/redesign/01_desktop_1440_ghost_text.png)
+![Toggle Wars — Editor Workspace with AI Inline Suggestion](screenshots/redesign/01_ghost_text_suggestion.png)
 
 ---
 
