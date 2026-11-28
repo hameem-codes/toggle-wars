@@ -415,8 +415,7 @@
     .task-selector-wrapper {
       display: flex;
       align-items: center;
-      gap: 0.35rem;
-      margin-left: 0.5rem;
+      gap: 0.45rem;
     }
 
     .task-selector-label {
@@ -804,24 +803,14 @@
       </p>
     </section>
 
-    <div class="editor-card">
+    <div class="editor-card" data-filename="example.py">
       <div class="editor-header">
         <div class="editor-header-left">
-          <div class="editor-tab">
-            <span class="editor-tab-icon">▤</span>
-            <span id="editorTabFilename">example.py</span>
-            <span class="editor-tab-close">×</span>
-          </div>
-          <div class="editor-breadcrumb">
-            <span>Toggle Wars</span>
-            <span>/</span>
-            <span class="editor-breadcrumb-active">example.py</span>
-          </div>
           <div class="task-selector-wrapper">
             <label for="taskSelector" class="task-selector-label">Task:</label>
             <select id="taskSelector" class="task-selector">
               <option value="calculate_discount">calculate_discount (Tiered discount)</option>
-              <option value="calculate_total">calculate_total (Prices > 100)</option>
+              <option value="calculate_total">calculate_total (Prices &gt; 100)</option>
               <option value="validate_email">validate_email (Email format)</option>
               <option value="greet_user">greet_user (User greeting)</option>
               <option value="multiply">multiply (Two numbers)</option>
