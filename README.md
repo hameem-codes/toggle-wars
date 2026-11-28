@@ -32,15 +32,18 @@
 
 - [Quick Start](#quick-start)
 - [What This Project Demonstrates](#what-this-project-demonstrates)
+- [At a Glance](#at-a-glance)
 - [Experiment Design & Variants](#experiment-design--variants)
 - [How We Use Flagsmith](#how-we-use-flagsmith)
 - [Live Experiment Evidence](#live-experiment-evidence)
+- [100% Rollout Mechanism Verification](#100-rollout-mechanism-verification)
 - [Interactive Demo](#interactive-demo)
 - [Reproduce the Simulation](#reproduce-the-simulation)
 - [Automated Testing](#automated-testing)
 - [Detailed Local Setup](#detailed-local-setup)
 - [Repository Structure](#repository-structure)
 - [Known Limitations](#known-limitations)
+- [Next Steps](#next-steps)
 
 ---
 
@@ -232,6 +235,39 @@ Authentic experiment telemetry captured directly from the running Flagsmith dash
 *Cumulative enrollment curve tracking identity onboarding across both variants over time. The observed enrollment of **57 Control (49%)** and **60 slash_menu (51%)** is close to the configured 50/50 allocation.*
 
 ---
+
+## 100% Rollout Mechanism Verification
+
+> [!IMPORTANT]
+> **Production Experiment Protection Notice:**  
+> The live Flagsmith experiment (`Toggle Wars — AI Discovery`, ID: 1494) is **inconclusive and actively gathering data**. To maintain experimental integrity, **no winner is declared, the live 50/50 allocation remains strictly untouched, and zero synthetic events are sent to production**.
+
+To safely prove the architectural capability of instant 100% rollout without altering live production data, the rollout mechanism was demonstrated and verified in an **isolated test environment**.
+
+### Verification Workflow
+
+1. **Test Configuration (100% Allocation):**  
+   The test environment configured the multivariate flag to return a 100% allocation for a single variant (tested across both `ghost_text` and `slash_menu`).
+2. **Deterministic Delivery:**  
+   The application immediately served the 100% assigned variant upon session creation.
+3. **Identity Reset & Re-Verification (`New User`):**  
+   Clicking the **New User** button generated a fresh client UUID (`localStorage`), cleared conversion states, and requested a new variant assignment from the backend. The fresh identity received the configured 100% variant immediately, confirming seamless rollout without code modification or application redeployment.
+
+### Test Environment Visual Evidence
+
+| 1. Initial Identity (100% Rollout) | 2. New Identity via "New User" Button |
+| :---: | :---: |
+| ![100% Rollout Initial](screenshots/rollout_test/01_100_percent_rollout_initial.png) | ![100% Rollout New User](screenshots/rollout_test/02_100_percent_rollout_new_user.png) |
+| *Isolated test environment: Initial identity (`0ea516c3...`) receives 100% allocated `ghost_text` variant.* | *Clicking "New User" generates fresh UUID (`4f55b969...`) and receives the identical 100% variant immediately.* |
+
+| 3. Alternative Variant 100% Rollout Test (`slash_menu`) |
+| :---: |
+| ![100% Slash Menu Rollout](screenshots/rollout_test/03_100_percent_slash_menu_rollout.png) |
+| *Test environment configured for 100% `slash_menu`: Immediate assignment without backend restart.* |
+
+*Explore all test rollout evidence in [`screenshots/rollout_test/`](screenshots/rollout_test/).*
+
+
 
 ## Interactive Demo
 
@@ -471,6 +507,7 @@ toggle-wars/
 │   └── fonts/                 # Locally served Inter & JetBrains Mono font assets
 ├── screenshots/
 │   ├── flagsmith/             # Authentic Flagsmith dashboard experiment captures
+│   ├── rollout_test/          # Safe test-environment 100% rollout verification captures
 │   ├── redesign/              # Production UI captures across variants & viewports
 │   └── demo/                  # Video walkthrough (toggle_wars_hackathon_demo.webm)
 └── tests/
@@ -486,6 +523,7 @@ toggle-wars/
 - **Test Suite:** [`tests/`](tests/)
 - **UI Screenshots:** [`screenshots/redesign/`](screenshots/redesign/)
 - **Flagsmith Telemetry Captures:** [`screenshots/flagsmith/`](screenshots/flagsmith/)
+- **100% Rollout Test Captures:** [`screenshots/rollout_test/`](screenshots/rollout_test/)
 
 ---
 
@@ -495,6 +533,26 @@ toggle-wars/
 2. **Fetch-Time Exposure Logging:** Exposure is recorded when the frontend retrieves `/api/variant`, rather than via an intersection observer confirming visual pixel paint.
 3. **Illustrative Simulation Rates:** The 38% vs 24% rates in `simulate.py` are synthetic assumptions used to validate math and event delivery; they are not human participant findings.
 4. **Cloud Deployment:** Live deployment for external organic user recruitment is currently pending.
+
+---
+
+## Next Steps
+
+Toggle Wars provides a verified foundation for experimentation with real-time feature flags. To transition from the hackathon prototype to a long-term production system, the planned engineering roadmap includes:
+
+1. **Expanding Real-User Cohort Data:**  
+   Continue gathering authentic developer traffic beyond the current 117 enrolled identities to narrow Bayesian credible intervals and increase statistical power.
+2. **Evaluating Experiment Results Upon Sufficient Evidence:**  
+   Once the target exposure threshold is reached, evaluate the primary metric (`first_ai_used`) against the pre-registered decision boundary (at least 95% Bayesian probability of beating control and positive conversion lift).
+3. **Instrumenting Secondary Metrics:**  
+   Expand telemetry to capture richer behavioural insights:
+   - *Time-to-First-Acceptance:* Tracking seconds elapsed between session start and first code acceptance.
+   - *Suggestion Dismissal Rate:* Measuring frequency of <kbd>Esc</kbd> keypresses or dismiss actions per task.
+   - *Multi-Task Retention:* Measuring whether users who accept an initial suggestion continue to utilize completions across subsequent tasks.
+4. **Deploying and Maintaining a Stable Cloud Demo:**  
+   Deploy the containerized application to a scalable cloud platform (e.g., Fly.io, AWS, or GCP) with persistent telemetry and live health monitoring.
+5. **Executing Decoupled 100% Rollout:**  
+   If and only if the decision criteria are met, adjust the live Flagsmith dashboard allocation to 100% for the winning variant to serve all incoming sessions with zero application downtime and zero code deployment.
 
 ---
 
