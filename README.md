@@ -22,7 +22,8 @@ Built around a focused Python code editor playground, the project isolates the *
 - [How We Use Flagsmith](#how-we-use-flagsmith)
 - [Event Lifecycle & Primary Metric](#event-lifecycle--primary-metric)
 - [Experiment Variants](#experiment-variants)
-- [Interactive Demo & Evidence](#interactive-demo--evidence)
+- [Interactive Demo](#interactive-demo)
+- [Live Experiment Evidence](#live-experiment-evidence)
 - [Synthetic Simulation vs. Real Evidence](#synthetic-simulation-vs-real-evidence)
 - [Architecture & Tech Stack](#architecture--tech-stack)
 - [Local Setup & Windows Instructions](#local-setup--windows-instructions)
@@ -138,7 +139,7 @@ Both variants provide capability parity across identical deterministic programmi
 
 ---
 
-## Interactive Demo & Evidence
+## Interactive Demo
 
 ### Hackathon Video Walkthrough
 
@@ -165,17 +166,40 @@ A complete 2.5-minute technical demonstration walk-through is included directly 
 | ![Ghost Text Accepted](screenshots/redesign/02_ghost_text_accepted.png) | ![Slash Menu Completed](screenshots/redesign/04_slash_menu_completed.png) |
 | *Accepted code inserted with conversion toast* | *Generated code inserted with conversion toast* |
 
-### Flagsmith Dashboard Evidence
+---
 
-> **Flagsmith Dashboard Evidence:**  
-> The live Flagsmith dashboard configuration for Experiment `Toggle Wars — AI Discovery` (ID: 1494) confirms the multivariate feature flag `ai_ui_variant` with 50% `ghost_text` / 50% `slash_menu` allocation, 100% population segment enrollment, and `first_ai_used` tracking.  
-> *(To capture fresh dashboard screenshots: Navigate to Flagsmith Dashboard → Project: Toggle Wars → Feature Flags → `ai_ui_variant` → Variations).*
+## Live Experiment Evidence
+
+Authentic experiment telemetry captured directly from the running Flagsmith dashboard for Experiment `Toggle Wars — AI Discovery` (ID: 1494). The experiment currently has **117 users enrolled**, partitioned evenly across the 50/50 allocation into **57 Control (49%)** and **60 slash_menu (51%)**.
+
+> **Data Collection Status:**  
+> The experiment is **actively collecting data**. Occurrence rates currently stand at **1.8% for Control** and **1.7% for slash_menu**. Because the cohort is still gathering traffic, **no statistically established winner exists**, and neither variant is claimed to have achieved statistical significance or superiority.
+
+### 1. Experiment Overview
+![Flagsmith Experiment Overview](screenshots/flagsmith/01_experiment_overview.png)
+*Flagsmith dashboard showing the active `Toggle Wars — AI Discovery` experiment configured with feature flag `ai_ui_variant`, primary metric `First Successful AI Acceptance` (`first_ai_used`), and a 50/50 rollout allocation across Control and `slash_menu`.*
+
+### 2. Results Summary
+![Flagsmith Results Summary](screenshots/flagsmith/02_results_summary.png)
+*Experiment results summary card confirming **117 users enrolled**. The banner indicates data collection is in progress (`The experiment is still gathering data. Results will appear once there is enough traffic for statistically meaningful analysis`), with winning variation and lift metrics appropriately withheld pending statistical power.*
+
+### 3. Variant Analysis
+![Flagsmith Variant Analysis](screenshots/flagsmith/03_variant_analysis.png)
+*Detailed primary metric breakdown: **57 enrolled users / exposures (1.8% occurrence rate)** recorded for Control, and **60 enrolled users / exposures (1.7% occurrence rate)** recorded for `slash_menu`. (Note: 57 and 60 represent total enrolled users / exposures, not conversion counts.) Both variants are actively accumulating exposures while Delta and Credible Intervals continue to evaluate live.*
+
+### 4. Conversions Over Time
+![Flagsmith Conversions Over Time](screenshots/flagsmith/04_conversions_over_time.png)
+*Time-series telemetry tracking first successful AI acceptance events for both Control and `slash_menu` cohorts across the experiment timeline.*
+
+### 5. Enrollment Over Time
+![Flagsmith Enrollment Over Time](screenshots/flagsmith/05_enrollment_over_time.png)
+*Cumulative enrollment curve tracking identity onboarding across both variants over time. The observed enrollment of **57 Control (49%)** and **60 slash_menu (51%)** is close to the configured 50/50 allocation.*
 
 ---
 
 ## Synthetic Simulation vs. Real Evidence
 
-To preserve strict scientific and engineering integrity, simulated data is kept separate from genuine human participant findings.
+To preserve strict scientific and engineering integrity, simulated data is kept separate from genuine enrolled identities.
 
 ### 1. Synthetic Pipeline Validation (`simulate.py`)
 
@@ -197,7 +221,7 @@ To preserve strict scientific and engineering integrity, simulated data is kept 
 ================================================================================
 [SYNTHETIC DATA DISCLAIMER]
 Simulated rates are illustrative; the real-user cohort is the evidence.
-Simulated data is never presented as human behaviour.
+Simulated data is never presented as real user behaviour.
 --------------------------------------------------------------------------------
 Simulation Parameters:
   Execution Mode:          DRY RUN (No live events sent)
@@ -222,12 +246,13 @@ Observed Effect:
 ================================================================================
 ```
 
-### 2. Real-User Experiment Cohort
+### 2. Live Enrolled Identity Cohort
 
-* **Current Status:** **Pending cloud deployment.** Real human participant evidence has not yet been collected or claimed.
-* **Target Cohort:** 30–50 organic participants via deployed prototype.
-* **Identity Separation:** Real users carry standard UUIDs (`crypto.randomUUID()`), completely distinct from `synthetic-user-*` tokens.
-* **Reporting Boundary:** Real-user conversion outcomes will be evaluated strictly via Flagsmith's Bayesian analysis engine and never combined with synthetic simulation data.
+* **Current Enrollment:** **117 active identities** enrolled via Flagsmith: **57 Control (49%)** and **60 slash_menu (51%)**.
+* **Observed Occurrence Rates:** 1.8% for Control and 1.7% for slash_menu.
+* **Analysis Status:** **Data collection in progress.** Flagsmith's Bayesian analysis engine indicates that the experiment is still actively gathering data. Neither variant has established a statistically significant win, and no claims of superiority or statistical significance are made.
+* **Identity Separation:** Live enrolled identities carry standard UUIDs (`crypto.randomUUID()`), completely distinct from `synthetic-user-*` tokens.
+* **Reporting Boundary:** Live Flagsmith telemetry is reported from genuine dashboard captures and never combined with synthetic simulation runs.
 
 ---
 
