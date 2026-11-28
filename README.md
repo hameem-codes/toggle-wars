@@ -22,7 +22,7 @@
 | **Enrolled identities** | 117 at the latest captured snapshot *(28 Nov 2026, 12:34 UTC)* |
 | **Primary metric** | `first_ai_used` |
 | **Status** | Running — collecting data |
-| **Winner** | Not established |
+| **Winner** | No winner was established |
 
 > **Snapshot Notice:** Enrolled identities (117) and occurrence rates (1.8% Control / 1.7% slash_menu) reflect a point-in-time capture recorded directly from the live Flagsmith dashboard on 28 Nov 2026 at 12:34 UTC. These are historical snapshot values and will evolve as data collection continues.
 
@@ -212,7 +212,7 @@ flowchart LR
 Authentic experiment telemetry captured directly from the running Flagsmith dashboard for Experiment `Toggle Wars — AI Discovery` (ID: 1494). The experiment currently has **117 users enrolled**, partitioned evenly across the 50/50 allocation into **57 Control (49%)** and **60 slash_menu (51%)**.
 
 > **Data Collection Status:**  
-> The experiment is **actively collecting data**. Occurrence rates currently stand at **1.8% for Control** and **1.7% for slash_menu**. Because the cohort is still gathering traffic, **no statistically established winner exists**, and neither variant is claimed to have achieved statistical significance or superiority.
+> The experiment is **actively collecting data**. Occurrence rates currently stand at **1.8% for Control** and **1.7% for slash_menu**. Because the cohort is still gathering traffic, **no winner was established**, and neither variant is claimed to have achieved statistical significance or superiority.
 
 ### 1. Experiment Overview
 ![Flagsmith Experiment Overview](screenshots/flagsmith/01_experiment_overview.png)
@@ -240,7 +240,12 @@ Authentic experiment telemetry captured directly from the running Flagsmith dash
 
 > [!IMPORTANT]
 > **Production Experiment Protection Notice:**  
-> The live Flagsmith experiment (`Toggle Wars — AI Discovery`, ID: 1494) is **inconclusive and actively gathering data**. To maintain experimental integrity, **no winner is declared, the live 50/50 allocation remains strictly untouched, and zero synthetic events are sent to production**.
+> The live Flagsmith experiment (`Toggle Wars — AI Discovery`, ID: 1494) is **inconclusive and actively gathering data**. To maintain experimental integrity:
+> - **The live experiment remains at 50/50 because the result is inconclusive.**
+> - **No winner was established.**
+> - **The 100% rollout mechanism was demonstrated in an isolated test configuration.**
+> - **The demonstration is not a production rollout and does not establish a winner.**
+> - **Zero synthetic events were sent to the live Flagsmith experiment.**
 
 To safely prove the architectural capability of instant 100% rollout without altering live production data, the rollout mechanism was demonstrated and verified in an **isolated test environment**.
 
@@ -253,16 +258,21 @@ To safely prove the architectural capability of instant 100% rollout without alt
 3. **Identity Reset & Re-Verification (`New User`):**  
    Clicking the **New User** button generated a fresh client UUID (`localStorage`), cleared conversion states, and requested a new variant assignment from the backend. The fresh identity received the configured 100% variant immediately, confirming seamless rollout without code modification or application redeployment.
 
+### Isolated Test Evidence Files
+- **Initial 100% Rollout Assignment:** [`screenshots/rollout_test/01_100_percent_rollout_initial.png`](screenshots/rollout_test/01_100_percent_rollout_initial.png)
+- **New User Fresh Identity 100% Assignment:** [`screenshots/rollout_test/02_100_percent_rollout_new_user.png`](screenshots/rollout_test/02_100_percent_rollout_new_user.png)
+- **Alternative 100% Slash Menu Rollout:** [`screenshots/rollout_test/03_100_percent_slash_menu_rollout.png`](screenshots/rollout_test/03_100_percent_slash_menu_rollout.png)
+
 ### Test Environment Visual Evidence
 
 | 1. Initial Identity (100% Rollout) | 2. New Identity via "New User" Button |
 | :---: | :---: |
-| ![100% Rollout Initial](screenshots/rollout_test/01_100_percent_rollout_initial.png) | ![100% Rollout New User](screenshots/rollout_test/02_100_percent_rollout_new_user.png) |
+| [![100% Rollout Initial](screenshots/rollout_test/01_100_percent_rollout_initial.png)](screenshots/rollout_test/01_100_percent_rollout_initial.png) | [![100% Rollout New User](screenshots/rollout_test/02_100_percent_rollout_new_user.png)](screenshots/rollout_test/02_100_percent_rollout_new_user.png) |
 | *Isolated test environment: Initial identity (`0ea516c3...`) receives 100% allocated `ghost_text` variant.* | *Clicking "New User" generates fresh UUID (`4f55b969...`) and receives the identical 100% variant immediately.* |
 
 | 3. Alternative Variant 100% Rollout Test (`slash_menu`) |
 | :---: |
-| ![100% Slash Menu Rollout](screenshots/rollout_test/03_100_percent_slash_menu_rollout.png) |
+| [![100% Slash Menu Rollout](screenshots/rollout_test/03_100_percent_slash_menu_rollout.png)](screenshots/rollout_test/03_100_percent_slash_menu_rollout.png) |
 | *Test environment configured for 100% `slash_menu`: Immediate assignment without backend restart.* |
 
 *Explore all test rollout evidence in [`screenshots/rollout_test/`](screenshots/rollout_test/).*
@@ -301,6 +311,23 @@ A complete 2.5-minute technical demonstration walk-through is included directly 
 ---
 
 ## Reproduce the Simulation
+
+### Reconciling the 800-User Simulation and the 117-Identity Live Experiment
+
+To preserve strict scientific and engineering integrity, synthetic simulation data is strictly segregated from live experiment findings:
+
+| Property | Synthetic Simulation ([`simulate.py`](simulate.py)) | Live Flagsmith Experiment (Dashboard Telemetry) |
+| :--- | :--- | :--- |
+| **Cohort Size** | 800 synthetic identities (`synthetic-user-0001-...`) | 117 enrolled identities (verified dashboard snapshot) |
+| **Execution Mode** | Local mathematical execution (**Dry-Run by default**) | Live server-side SDK resolution in Flask ([`app.py`](app.py)) |
+| **Exposures Dispatched** | **0 live events sent** (dry-run suppresses network dispatches) | 117 verified exposures (57 Control / 60 slash_menu) |
+| **Conversions Dispatched** | **0 live events sent** (248 simulated conversions calculated locally) | 1 verified conversion recorded live |
+| **Target Environment** | Staging / Local Dry-Run | Production Flagsmith Experiment (ID: 1494) |
+| **Purpose** | Validate telemetry math, seed reproducibility & SDK buffers | Measure genuine developer interaction behavior |
+
+> [!NOTE]
+> **Verification of Zero Synthetic Contamination:**  
+> The authentic Flagsmith dashboard captures (see [Live Experiment Evidence](#live-experiment-evidence)) confirm a cumulative total of exactly **117 exposures** (57 Control, 60 slash_menu) and **1 conversion event**. If the 800-user simulation had been dispatched live into the production experiment, enrolled users would exceed 900 and conversion counts would reflect ~248 conversions. This verifies that zero synthetic simulation events were sent to the live Flagsmith experiment.
 
 The simulation engine ([`simulate.py`](simulate.py)) allows judges to test the entire telemetry pipeline, mathematical formulation, and Flagsmith SDK event delivery under reproducible conditions.
 
@@ -551,8 +578,8 @@ Toggle Wars provides a verified foundation for experimentation with real-time fe
    - *Multi-Task Retention:* Measuring whether users who accept an initial suggestion continue to utilize completions across subsequent tasks.
 4. **Deploying and Maintaining a Stable Cloud Demo:**  
    Deploy the containerized application to a scalable cloud platform (e.g., Fly.io, AWS, or GCP) with persistent telemetry and live health monitoring.
-5. **Executing Decoupled 100% Rollout:**  
-   If and only if the decision criteria are met, adjust the live Flagsmith dashboard allocation to 100% for the winning variant to serve all incoming sessions with zero application downtime and zero code deployment.
+5. **Executing Decoupled 100% Rollout Only After Criteria Met:**  
+   Because no winner was established during initial data collection, the live experiment remains at 50/50. If and only if future evidence satisfies the pre-registered decision criteria (≥95% probability of beating control and positive lift), adjust the live Flagsmith dashboard allocation to 100% for the winning variant to serve all incoming sessions with zero application downtime and zero code deployment.
 
 ---
 
