@@ -124,7 +124,7 @@ def test_ghost_text_variant_flow_and_screenshots(page: Page):
     # Verify event was sent exactly once
     page.wait_for_timeout(500)
     assert len(event_requests) == 1
-    assert event_requests[0]["event"] == "ai_suggestion_accepted"
+    assert event_requests[0]["event"] == "first_ai_used"
 
     # Capture accepted state
     page.screenshot(path=os.path.join(SCREENSHOTS_DIR, "accepted_state.png"))
@@ -154,7 +154,7 @@ def test_ghost_text_tab_key_acceptance(page: Page):
     expect(textarea).to_have_value(re.compile(r'if discount_tier == "VIP":'))
     page.wait_for_timeout(500)
     assert len(event_requests) == 1
-    assert event_requests[0]["event"] == "ai_suggestion_accepted"
+    assert event_requests[0]["event"] == "first_ai_used"
 
 
 def test_ghost_text_escape_key_dismissal(page: Page):
@@ -286,7 +286,7 @@ def test_slash_menu_variant_flow_and_screenshot(page: Page):
 
     # Verify acceptance event sent once
     assert len(event_requests) == 1
-    assert event_requests[0]["event"] == "ai_suggestion_accepted"
+    assert event_requests[0]["event"] == "first_ai_used"
 
     # Capture slash-menu response screenshot
     page.screenshot(path=os.path.join(SCREENSHOTS_DIR, "slash_menu_response.png"))
@@ -573,7 +573,7 @@ def test_unsupported_task_handling_and_calculate_average(page: Page):
     - Must NOT generate fake 'pass' completion.
     - Must show honest message: 'This task isn't supported in the demo yet. Select a supported task to try its AI completion.'
     - Must NOT show acceptance action.
-    - Must NOT emit ai_suggestion_accepted metric.
+    - Must NOT emit first_ai_used metric.
     - Must show task mismatch notice between calculate_average and selected task.
     - Must not modify editor content.
     """
@@ -632,7 +632,7 @@ def test_unsupported_task_handling_and_calculate_average(page: Page):
     page.locator("#btnAcceptGhost").click()
     page.wait_for_timeout(400)
     assert len(event_requests) == 1
-    assert event_requests[0]["event"] == "ai_suggestion_accepted"
+    assert event_requests[0]["event"] == "first_ai_used"
 
 
 def test_unsupported_task_in_slash_menu_variant(page: Page):

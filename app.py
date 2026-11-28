@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 
 FLAG_NAME = "ai_ui_variant"
 ALLOWED_VARIANTS = {"ghost_text", "slash_menu"}
-PRIMARY_EVENT = "ai_suggestion_accepted"
+PRIMARY_EVENT = "first_ai_used"
 
 # Best-effort in-memory deduplication of UIDs already converted.
 # Protected by a lock to ensure thread-safety within the process.
@@ -123,7 +123,7 @@ def create_app(client=_DEFAULT_CLIENT):
         if not is_valid_uuid(uid):
             return jsonify({"error": "invalid_uid"}), 400
 
-        # Only ai_suggestion_accepted is allowed for the experiment primary metric.
+        # Only first_ai_used is allowed for the experiment primary metric.
         # Legacy or other events are rejected and do not affect conversion deduplication.
         if event != PRIMARY_EVENT:
             return jsonify({"error": "unknown_event"}), 400

@@ -661,7 +661,7 @@
     <section class="banner">
       <div class="banner-header">
         <h2 id="bannerTitle">Experiment: Automatic Ghost Text vs. On-Demand Slash Command</h2>
-        <span class="metric-badge">Primary Metric: ai_suggestion_accepted</span>
+        <span class="metric-badge">Primary Metric: first_ai_used</span>
       </div>
       <p id="bannerDesc">
         Testing whether developers discover AI assistance more effectively when presented proactively as automatic ghost text or on-demand via a /ai slash menu.
@@ -771,7 +771,7 @@
   <div class="toast-container" id="toastContainer"></div>
 
   <script>
-    const PRIMARY_METRIC_EVENT = "ai_suggestion_accepted";
+    const PRIMARY_METRIC_EVENT = "first_ai_used";
 
     // Task-aware completions database supporting all 5 required tasks
     const TASK_COMPLETIONS = {

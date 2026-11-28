@@ -38,7 +38,7 @@ def test_index_serves_html(client):
     assert response.status_code == 200
     assert b"Toggle Wars" in response.data
     assert b"example.py" in response.data
-    assert b"ai_suggestion_accepted" in response.data
+    assert b"first_ai_used" in response.data
     assert b"btnNewUser" in response.data
     assert b"interactionSlot" in response.data
 
@@ -138,33 +138,33 @@ def test_unknown_event_returns_400(client):
 def test_primary_acceptance_event_forwarded_only_once_per_uuid(client, mock_flagsmith):
     """Verify primary acceptance event is forwarded to Flagsmith exactly once per UUID."""
     # First acceptance forwards event
-    res1 = client.post("/api/event", json={"uid": VALID_UID, "event": "ai_suggestion_accepted"})
+    res1 = client.post("/api/event", json={"uid": VALID_UID, "event": "first_ai_used"})
     assert res1.status_code == 204
     mock_flagsmith.track_event.assert_called_once_with(
-        event="ai_suggestion_accepted",
+        event="first_ai_used",
         identifier=VALID_UID,
     )
 
     # Subsequent acceptances for the same UUID are deduplicated and not forwarded again
     mock_flagsmith.track_event.reset_mock()
-    res2 = client.post("/api/event", json={"uid": VALID_UID, "event": "ai_suggestion_accepted"})
+    res2 = client.post("/api/event", json={"uid": VALID_UID, "event": "first_ai_used"})
     assert res2.status_code == 204
     mock_flagsmith.track_event.assert_not_called()
 
 
 def test_legacy_or_unknown_event_cannot_block_primary_metric(client, mock_flagsmith):
-    """Verify that a legacy event (first_ai_used) or unknown event does not suppress subsequent primary conversion."""
-    # Legacy event is rejected and NOT added to converted registry
-    res_legacy = client.post("/api/event", json={"uid": VALID_UID, "event": "first_ai_used"})
+    """Verify that a legacy or unknown event does not suppress subsequent primary conversion."""
+    # Unknown/legacy event is rejected and NOT added to converted registry
+    res_legacy = client.post("/api/event", json={"uid": VALID_UID, "event": "unknown_legacy_event"})
     assert res_legacy.status_code == 400
     assert res_legacy.get_json() == {"error": "unknown_event"}
     mock_flagsmith.track_event.assert_not_called()
 
     # Subsequent primary metric event succeeds and is forwarded
-    res_primary = client.post("/api/event", json={"uid": VALID_UID, "event": "ai_suggestion_accepted"})
+    res_primary = client.post("/api/event", json={"uid": VALID_UID, "event": "first_ai_used"})
     assert res_primary.status_code == 204
     mock_flagsmith.track_event.assert_called_once_with(
-        event="ai_suggestion_accepted",
+        event="first_ai_used",
         identifier=VALID_UID,
     )
 
@@ -182,6 +182,6 @@ def test_flagsmith_unavailable_is_deterministic_without_env_key(monkeypatch):
         assert res_variant.status_code == 502
         assert res_variant.get_json() == {"error": "flagsmith_unavailable"}
 
-        res_event = test_client.post("/api/event", json={"uid": VALID_UID, "event": "ai_suggestion_accepted"})
+        res_event = test_client.post("/api/event", json={"uid": VALID_UID, "event": "first_ai_used"})
         assert res_event.status_code == 502
         assert res_event.get_json() == {"error": "flagsmith_unavailable"}
