@@ -245,7 +245,7 @@ Authentic experiment telemetry captured directly from the running Flagsmith dash
 > - **No winner was established.**
 > - **The 100% rollout mechanism was demonstrated in an isolated test configuration.**
 > - **The demonstration is not a production rollout and does not establish a winner.**
-> - **Zero synthetic events were sent to the live Flagsmith experiment.**
+> - **In dry-run mode, simulate.py does not dispatch synthetic events to Flagsmith.**
 
 To safely prove the architectural capability of instant 100% rollout without altering live production data, the rollout mechanism was demonstrated and verified in an **isolated test environment**.
 
@@ -318,16 +318,19 @@ To preserve strict scientific and engineering integrity, synthetic simulation da
 
 | Property | Synthetic Simulation ([`simulate.py`](simulate.py)) | Live Flagsmith Experiment (Dashboard Telemetry) |
 | :--- | :--- | :--- |
-| **Cohort Size** | 800 synthetic identities (`synthetic-user-0001-...`) | 117 enrolled identities (verified dashboard snapshot) |
+| **Cohort Size** | 800 synthetic identities (`synthetic-user-0001-...`) | 117 enrolled identities (verified point-in-time snapshot) |
 | **Execution Mode** | Local mathematical execution (**Dry-Run by default**) | Live server-side SDK resolution in Flask ([`app.py`](app.py)) |
-| **Exposures Dispatched** | **0 live events sent** (dry-run suppresses network dispatches) | 117 verified exposures (57 Control / 60 slash_menu) |
-| **Conversions Dispatched** | **0 live events sent** (248 simulated conversions calculated locally) | 1 verified conversion recorded live |
+| **Event Dispatch** | **Suppressed in Dry-Run** (`send_to_flagsmith=False` default) | Live event tracking via Flask server-side SDK |
+| **Recorded Metric** | 248 simulated conversions calculated locally (dry-run) | 1 verified conversion recorded live at snapshot time |
 | **Target Environment** | Staging / Local Dry-Run | Production Flagsmith Experiment (ID: 1494) |
 | **Purpose** | Validate telemetry math, seed reproducibility & SDK buffers | Measure genuine developer interaction behavior |
 
 > [!NOTE]
-> **Verification of Zero Synthetic Contamination:**  
-> The authentic Flagsmith dashboard captures (see [Live Experiment Evidence](#live-experiment-evidence)) confirm a cumulative total of exactly **117 exposures** (57 Control, 60 slash_menu) and **1 conversion event**. If the 800-user simulation had been dispatched live into the production experiment, enrolled users would exceed 900 and conversion counts would reflect ~248 conversions. This verifies that zero synthetic simulation events were sent to the live Flagsmith experiment.
+> **Simulator Execution Mode & Live Dashboard Distinctions:**  
+> - **Default Dry-Run Mode:** `simulate.py` defaults strictly to dry-run mode (`send_to_flagsmith=False`), where flag variants are resolved locally via `get_identity_flags()` without dispatching exposure or conversion events to Flagsmith. The documented 800-user simulation output reflects a local dry-run execution.
+> - **Point-in-Time Dashboard Snapshot:** The authentic Flagsmith dashboard screenshots (see [Live Experiment Evidence](#live-experiment-evidence)) capture a point-in-time snapshot showing **117 enrolled identities** (57 Control, 60 slash_menu) and **1 conversion event**.
+> - **Evidence Boundary:** The 800 synthetic identities are generated locally and deterministically, completely distinct from the live enrolled identities. Historical event absence cannot be inferred solely from dashboard enrollment counts; rather, dry-run mode code paths prevent network dispatch.
+> - **PRD §6 Alignment:** While PRD §6 specifies SDK event verification, live SDK event submission must be tested exclusively in a dedicated test environment or staging project to avoid sending synthetic events to the live production experiment.
 
 The simulation engine ([`simulate.py`](simulate.py)) allows judges to test the entire telemetry pipeline, mathematical formulation, and Flagsmith SDK event delivery under reproducible conditions.
 
