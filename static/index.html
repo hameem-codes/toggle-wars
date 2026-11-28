@@ -3,29 +3,74 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>Toggle Wars — AI Discovery A/B Experiment</title>
+  <!-- Local Font Package: Inter & JetBrains Mono with zero external network dependency -->
+  <link rel="stylesheet" href="/fonts/fonts.css" />
   <style>
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+      src: url('/fonts/Inter-400-normal.ttf') format('truetype');
+    }
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 500;
+      font-display: swap;
+      src: url('/fonts/Inter-500-normal.ttf') format('truetype');
+    }
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 600;
+      font-display: swap;
+      src: url('/fonts/Inter-600-normal.ttf') format('truetype');
+    }
+    @font-face {
+      font-family: 'JetBrains Mono';
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+      src: url('/fonts/JetBrainsMono-400-normal.ttf') format('truetype');
+    }
+    @font-face {
+      font-family: 'JetBrains Mono';
+      font-style: normal;
+      font-weight: 500;
+      font-display: swap;
+      src: url('/fonts/JetBrainsMono-500-normal.ttf') format('truetype');
+    }
+    @font-face {
+      font-family: 'JetBrains Mono';
+      font-style: normal;
+      font-weight: 600;
+      font-display: swap;
+      src: url('/fonts/JetBrainsMono-600-normal.ttf') format('truetype');
+    }
+
     :root {
-      --bg-main: #101116;
-      --surface-workspace: #18171F;
-      --surface-elevated: #24222D;
-      --surface-card: #1C1B24;
-      --border: #302D3A;
-      --border-subtle: #262430;
-      --border-focus: #B8A1F5;
-      --accent-primary: #B8A1F5;
-      --accent-primary-subtle: rgba(184, 161, 245, 0.12);
-      --accent-success: #A8D8C5;
-      --accent-success-subtle: rgba(168, 216, 197, 0.12);
-      --text-primary: #E8E4EF;
-      --text-secondary: #9691A5;
-      --text-tertiary: #656075;
+      --bg-app: #050505;
+      --bg-editor: #0B0B0B;
+      --bg-panels: #171717;
+      --bg-selected: #252525;
+      --border-color: #383838;
+      --border-subtle: #242424;
+      --text-primary: #E8E8E8;
+      --text-muted: #777777;
+      --syn-pink: #D88BE8;
+      --syn-blue: #67B8E8;
+      --syn-green: #65D995;
+      --syn-rose: #E6A0C4;
+      --line-numbers: #888888;
       --danger: #E06C75;
-      --danger-bg: rgba(224, 108, 117, 0.12);
-      --warning: #E5C07B;
-      --warning-bg: rgba(229, 192, 123, 0.12);
-      --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --danger-bg: rgba(224, 108, 117, 0.1);
+      --font-interface: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-code: "JetBrains Mono", monospace;
     }
 
     * {
@@ -35,9 +80,11 @@
     }
 
     body {
-      background-color: var(--bg-main);
+      background-color: var(--bg-app);
       color: var(--text-primary);
-      font-family: var(--font-sans);
+      font-family: var(--font-interface);
+      font-size: 13px;
+      line-height: 1.5;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
@@ -47,14 +94,14 @@
 
     /* Product Header */
     header {
-      background-color: var(--surface-workspace);
-      border-bottom: 1px solid var(--border);
-      padding: 0.65rem 1.5rem;
+      background-color: var(--bg-app);
+      border-bottom: 1px solid var(--border-color);
+      padding: 0 1.25rem;
+      height: 44px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 1rem;
-      flex-wrap: wrap;
     }
 
     .brand {
@@ -63,24 +110,24 @@
       gap: 0.65rem;
     }
 
-    .brand-symbol {
-      width: 22px;
-      height: 22px;
+    .brand-mark {
+      width: 18px;
+      height: 18px;
+      background: var(--bg-panels);
+      border: 1px solid var(--border-color);
+      border-radius: 3px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      background: var(--surface-elevated);
-      border: 1px solid var(--border);
-      border-radius: 5px;
-      color: var(--accent-primary);
-      font-size: 0.8rem;
+      color: var(--syn-blue);
+      font-size: 10px;
       font-weight: 700;
     }
 
     .brand-title {
-      font-size: 0.95rem;
+      font-size: 13px;
       font-weight: 600;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.01em;
       color: var(--text-primary);
     }
 
@@ -88,140 +135,136 @@
       display: inline-flex;
       align-items: center;
       gap: 0.35rem;
-      font-size: 0.7rem;
-      color: var(--accent-success);
-      background: var(--accent-success-subtle);
-      border: 1px solid rgba(168, 216, 197, 0.25);
-      padding: 0.15rem 0.45rem;
-      border-radius: 4px;
+      font-size: 11px;
+      color: var(--syn-green);
+      background: var(--bg-panels);
+      border: 1px solid var(--border-color);
+      padding: 0.1rem 0.45rem;
+      border-radius: 3px;
       font-weight: 500;
-      letter-spacing: 0.02em;
     }
 
     .brand-status-dot {
       width: 5px;
       height: 5px;
       border-radius: 50%;
-      background: var(--accent-success);
+      background: var(--syn-green);
     }
 
     .experiment-controls {
       display: flex;
       align-items: center;
-      gap: 0.65rem;
-      flex-wrap: wrap;
+      gap: 0.5rem;
     }
 
     .badge {
       display: inline-flex;
       align-items: center;
       gap: 0.35rem;
-      padding: 0.25rem 0.65rem;
-      border-radius: 5px;
-      font-size: 0.75rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 3px;
+      font-size: 11px;
       font-weight: 500;
-      border: 1px solid var(--border);
-      background: var(--surface-elevated);
-      transition: all 0.15s ease;
+      border: 1px solid var(--border-color);
+      background: var(--bg-panels);
+      color: var(--text-primary);
     }
 
     .badge-ghost {
-      color: var(--accent-primary);
-      border-color: rgba(184, 161, 245, 0.35);
-      background: var(--accent-primary-subtle);
+      color: var(--syn-pink);
+      border-color: var(--border-color);
     }
 
     .badge-slash {
-      color: var(--accent-success);
-      border-color: rgba(168, 216, 197, 0.35);
-      background: var(--accent-success-subtle);
+      color: var(--syn-blue);
+      border-color: var(--border-color);
     }
 
     .badge-loading {
-      color: var(--text-secondary);
-      border-color: var(--border);
+      color: var(--text-muted);
     }
 
     .badge-error {
       color: var(--danger);
-      border-color: var(--danger);
       background: var(--danger-bg);
+      border-color: var(--danger);
     }
 
     .uid-display {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      color: var(--text-secondary);
-      background: var(--surface-elevated);
-      padding: 0.25rem 0.55rem;
-      border-radius: 5px;
-      border: 1px solid var(--border);
+      font-family: var(--font-code);
+      font-size: 11px;
+      color: var(--line-numbers);
+      background: var(--bg-editor);
+      padding: 0.2rem 0.5rem;
+      border-radius: 3px;
+      border: 1px solid var(--border-color);
     }
 
     button.btn {
-      background: var(--surface-elevated);
+      background: var(--bg-panels);
       color: var(--text-primary);
-      border: 1px solid var(--border);
-      padding: 0.35rem 0.75rem;
-      font-size: 0.78rem;
+      border: 1px solid var(--border-color);
+      padding: 0.25rem 0.65rem;
+      font-size: 11px;
       font-weight: 500;
-      border-radius: 5px;
+      border-radius: 3px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 0.35rem;
-      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-      font-family: var(--font-sans);
+      font-family: var(--font-interface);
+      transition: background 0.1s ease, border-color 0.1s ease;
     }
 
     button.btn:hover:not(:disabled) {
-      background: #2b2836;
-      border-color: #3f3b4c;
-      color: #fff;
+      background: var(--bg-selected);
+      border-color: #555555;
+      color: #FFFFFF;
     }
 
     button.btn-primary {
-      background: var(--accent-primary-subtle);
-      border-color: rgba(184, 161, 245, 0.4);
-      color: var(--accent-primary);
+      background: var(--bg-selected);
+      border-color: var(--border-color);
+      color: var(--syn-blue);
     }
 
     button.btn-primary:hover:not(:disabled) {
-      background: rgba(184, 161, 245, 0.22);
-      border-color: var(--accent-primary);
-      color: #fff;
+      background: #303030;
+      border-color: var(--syn-blue);
+      color: #FFFFFF;
     }
 
     button.btn-cyan {
-      background: var(--accent-primary-subtle);
-      border-color: rgba(184, 161, 245, 0.4);
-      color: var(--accent-primary);
+      background: var(--bg-selected);
+      border-color: var(--border-color);
+      color: var(--syn-green);
     }
 
     button.btn-cyan:hover:not(:disabled) {
-      background: rgba(184, 161, 245, 0.22);
-      border-color: var(--accent-primary);
-      color: #fff;
+      background: #303030;
+      border-color: var(--syn-green);
+      color: #FFFFFF;
     }
 
     button.btn-subtle {
       background: transparent;
       border-color: transparent;
-      color: var(--text-secondary);
+      color: var(--text-muted);
     }
 
     button.btn-subtle:hover:not(:disabled) {
-      background: var(--surface-elevated);
+      background: var(--bg-panels);
       color: var(--text-primary);
+      border-color: var(--border-color);
     }
 
     button.btn-sm {
-      padding: 0.2rem 0.5rem;
-      font-size: 0.74rem;
+      padding: 0.18rem 0.45rem;
+      font-size: 11px;
     }
 
     button.btn:disabled {
-      opacity: 0.45;
+      opacity: 0.4;
       cursor: not-allowed;
     }
 
@@ -230,63 +273,64 @@
       flex: 1;
       display: flex;
       flex-direction: column;
-      padding: 1.25rem 1.5rem;
+      padding: 1rem 1.25rem;
       max-width: 1040px;
       width: 100%;
       margin: 0 auto;
-      gap: 1rem;
+      gap: 0.75rem;
     }
 
     /* Compact Experiment Context Bar */
     .banner {
-      background: var(--surface-workspace);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 0.75rem 1rem;
+      background: var(--bg-panels);
+      border: 1px solid var(--border-color);
+      border-radius: 3px;
+      padding: 0.5rem 0.85rem;
       display: flex;
-      flex-direction: column;
-      gap: 0.35rem;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
     }
 
     .banner-header {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 0.5rem;
+      gap: 0.65rem;
       flex-wrap: wrap;
     }
 
     .banner h2 {
-      font-size: 0.85rem;
-      font-weight: 600;
+      font-size: 12px;
+      font-weight: 500;
       color: var(--text-primary);
       letter-spacing: -0.01em;
     }
 
     .metric-badge {
-      font-size: 0.7rem;
-      font-family: var(--font-mono);
-      background: var(--accent-success-subtle);
-      border: 1px solid rgba(168, 216, 197, 0.3);
-      color: var(--accent-success);
+      font-size: 11px;
+      font-family: var(--font-code);
+      background: var(--bg-editor);
+      border: 1px solid var(--border-color);
+      color: var(--syn-green);
       padding: 0.15rem 0.45rem;
-      border-radius: 4px;
+      border-radius: 3px;
       font-weight: 500;
     }
 
     .banner p {
-      font-size: 0.78rem;
-      color: var(--text-secondary);
-      line-height: 1.45;
+      font-size: 11px;
+      color: var(--text-muted);
+      width: 100%;
+      margin-top: 0.15rem;
     }
 
     /* Alert Banner */
     .alert {
       display: none;
-      padding: 0.75rem 1rem;
-      border-radius: 6px;
-      font-size: 0.8rem;
-      line-height: 1.4;
+      padding: 0.65rem 0.85rem;
+      border-radius: 3px;
+      font-size: 12px;
     }
     .alert-danger {
       background: var(--danger-bg);
@@ -296,84 +340,118 @@
 
     /* Editor Workspace Card */
     .editor-card {
-      background: var(--surface-workspace);
-      border: 1px solid var(--border);
-      border-radius: 8px;
+      background: var(--bg-editor);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
       overflow: hidden;
-      box-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.85);
       display: flex;
       flex-direction: column;
       position: relative;
     }
 
     .editor-header {
-      background: #131219;
-      border-bottom: 1px solid var(--border);
-      padding: 0.45rem 1rem;
+      background: var(--bg-panels);
+      border-bottom: 1px solid var(--border-color);
+      padding: 0 0.75rem;
+      height: 36px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 0.75rem;
       flex-wrap: wrap;
-      min-height: 42px;
     }
 
     .editor-header-left {
       display: flex;
       align-items: center;
       gap: 0.75rem;
-      flex-wrap: wrap;
+      height: 100%;
     }
 
     .editor-tab {
       display: flex;
       align-items: center;
-      gap: 0.45rem;
-      background: var(--surface-workspace);
-      border: 1px solid var(--border);
-      border-bottom: none;
-      border-radius: 5px 5px 0 0;
-      padding: 0.3rem 0.7rem;
-      font-family: var(--font-mono);
-      font-size: 0.78rem;
+      gap: 0.4rem;
+      background: var(--bg-editor);
+      border-top: 1px solid var(--border-color);
+      border-left: 1px solid var(--border-color);
+      border-right: 1px solid var(--border-color);
+      border-bottom: 1px solid var(--bg-editor);
+      border-radius: 3px 3px 0 0;
+      padding: 0.35rem 0.65rem;
+      font-family: var(--font-interface);
+      font-size: 12px;
       color: var(--text-primary);
-      border-top: 2px solid var(--accent-primary);
+      margin-top: 4px;
+      height: 32px;
     }
 
     .editor-tab-icon {
-      color: var(--accent-primary);
-      font-size: 0.85rem;
+      color: var(--syn-blue);
+      font-size: 11px;
+    }
+
+    .editor-tab-close {
+      color: var(--text-muted);
+      font-size: 11px;
+      margin-left: 0.25rem;
+      cursor: default;
+    }
+
+    .editor-breadcrumb {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+      margin-left: 0.25rem;
+    }
+
+    .editor-breadcrumb-active {
+      color: var(--text-primary);
     }
 
     .task-selector-wrapper {
       display: flex;
       align-items: center;
-      gap: 0.4rem;
+      gap: 0.35rem;
+      margin-left: 0.5rem;
     }
 
     .task-selector-label {
-      font-size: 0.72rem;
-      color: var(--text-tertiary);
+      font-size: 10.5px;
+      color: var(--text-muted);
       text-transform: uppercase;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.04em;
       font-weight: 600;
     }
 
     .task-selector {
-      background: var(--surface-elevated);
+      background: var(--bg-editor);
       color: var(--text-primary);
-      border: 1px solid var(--border);
-      padding: 0.25rem 0.55rem;
-      border-radius: 5px;
-      font-size: 0.76rem;
-      font-family: var(--font-sans);
+      border: 1px solid var(--border-color);
+      padding: 0.2rem 0.5rem;
+      border-radius: 3px;
+      font-size: 11px;
+      font-family: var(--font-interface);
       outline: none;
       cursor: pointer;
-      transition: border-color 0.15s ease;
     }
 
     .task-selector:focus {
-      border-color: var(--border-focus);
+      border-color: var(--syn-blue);
+    }
+
+    .task-mismatch-notice {
+      display: none;
+      font-size: 10.5px;
+      color: var(--syn-rose);
+      background: var(--bg-editor);
+      border: 1px solid var(--syn-rose);
+      padding: 0.1rem 0.45rem;
+      border-radius: 3px;
+      margin-left: 0.35rem;
     }
 
     .editor-actions {
@@ -385,32 +463,34 @@
     /* Editor Body */
     .editor-body {
       display: flex;
-      font-family: var(--font-mono);
-      font-size: 0.88rem;
-      line-height: 1.6;
+      font-family: var(--font-code);
+      font-size: 13px;
+      line-height: 22px;
       min-height: 380px;
-      max-height: 520px;
+      max-height: 540px;
       position: relative;
-      background: var(--surface-workspace);
+      background: var(--bg-editor);
       overflow-y: auto;
     }
 
     .line-numbers {
-      background: #14131A;
-      padding: 1rem 0.65rem;
-      color: #555064;
+      background: var(--bg-editor);
+      padding: 12px 10px 12px 14px;
+      color: var(--line-numbers);
       user-select: none;
       text-align: right;
       border-right: 1px solid var(--border-subtle);
-      font-family: var(--font-mono);
-      font-size: 0.85rem;
-      line-height: 1.6;
+      font-family: var(--font-code);
+      font-size: 13px;
+      line-height: 22px;
       overflow: hidden;
-      min-width: 42px;
+      min-width: 44px;
     }
 
     .line-numbers span {
       display: block;
+      height: 22px;
+      line-height: 22px;
     }
 
     .editor-workspace {
@@ -419,45 +499,44 @@
       display: flex;
       flex-direction: column;
       overflow-y: auto;
-      background: var(--surface-workspace);
+      background: var(--bg-editor);
     }
 
-    /* Textarea: Refined native editing with comfortable typography */
+    /* Textarea: Refined native editing with reference typography */
     .editor-textarea {
       width: 100%;
-      min-height: 180px;
-      padding: 1rem;
+      min-height: 200px;
+      padding: 12px 16px;
       margin: 0;
       border: none;
-      font-family: var(--font-mono);
-      font-size: 0.88rem;
-      line-height: 1.6;
+      font-family: var(--font-code);
+      font-size: 13px;
+      line-height: 22px;
       white-space: pre-wrap;
       word-break: break-word;
       tab-size: 4;
       box-sizing: border-box;
       background: transparent;
       color: var(--text-primary);
-      caret-color: var(--accent-primary);
+      caret-color: var(--syn-blue);
       resize: vertical;
       outline: none;
     }
 
     .editor-textarea::selection {
-      background: rgba(184, 161, 245, 0.28);
-      color: #fff;
+      background: var(--bg-selected);
+      color: #FFFFFF;
     }
 
     /* Seamless Integrated Ghost Text Suggestion (Variant A) */
     .ghost-suggestion-card {
       margin: 0.25rem 0.75rem 0.75rem 0.75rem;
-      background: #14131B;
-      border: 1px solid var(--border);
-      border-left: 2px solid var(--accent-primary);
-      border-radius: 6px;
-      padding: 0.65rem 0.85rem;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
-      animation: fadeIn 0.15s ease-out;
+      background: #111111;
+      border: 1px solid var(--border-subtle);
+      border-left: 2px solid var(--syn-blue);
+      border-radius: 3px;
+      padding: 0.6rem 0.85rem;
+      animation: fadeIn 0.12s ease-out;
     }
 
     .ghost-card-header {
@@ -465,7 +544,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 0.5rem;
-      margin-bottom: 0.45rem;
+      margin-bottom: 0.4rem;
       flex-wrap: wrap;
     }
 
@@ -473,36 +552,35 @@
       display: inline-flex;
       align-items: center;
       gap: 0.35rem;
-      font-size: 0.72rem;
-      font-weight: 600;
-      color: var(--accent-primary);
-      background: var(--accent-primary-subtle);
-      border: 1px solid rgba(184, 161, 245, 0.25);
-      padding: 0.15rem 0.45rem;
-      border-radius: 4px;
-      letter-spacing: 0.02em;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--syn-blue);
+      background: var(--bg-panels);
+      border: 1px solid var(--border-color);
+      padding: 0.1rem 0.45rem;
+      border-radius: 3px;
     }
 
     .ghost-keys {
-      font-size: 0.72rem;
-      color: var(--text-secondary);
+      font-size: 11px;
+      color: var(--text-muted);
     }
 
     .ghost-card-content {
-      background: rgba(16, 17, 22, 0.65);
+      background: var(--bg-editor);
       border: 1px solid var(--border-subtle);
-      border-radius: 5px;
-      padding: 0.55rem 0.75rem;
-      margin-bottom: 0.55rem;
+      border-radius: 3px;
+      padding: 0.6rem 0.85rem;
+      margin-bottom: 0.5rem;
     }
 
     .ghost-text {
-      color: var(--accent-primary) !important;
-      opacity: 0.85;
+      color: var(--syn-pink) !important;
+      opacity: 0.9;
       font-style: normal;
-      font-family: var(--font-mono);
-      font-size: 0.85rem;
-      line-height: 1.6;
+      font-family: var(--font-code);
+      font-size: 13px;
+      line-height: 22px;
       white-space: pre-wrap;
       word-break: break-word;
     }
@@ -510,118 +588,120 @@
     .ghost-card-footer {
       display: flex;
       align-items: center;
-      gap: 0.45rem;
+      gap: 0.4rem;
     }
 
-    /* Editor Toolbar / Interaction Bar */
+    /* Editor Status Footer Bar */
     .editor-footer-bar {
-      background: #131219;
-      border-top: 1px solid var(--border);
-      padding: 0.45rem 1rem;
+      background: var(--bg-panels);
+      border-top: 1px solid var(--border-color);
+      padding: 0 0.85rem;
+      height: 30px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 0.75rem;
       flex-wrap: wrap;
       z-index: 5;
-      min-height: 38px;
     }
 
     .ghost-hint-bar {
       display: inline-flex;
       align-items: center;
-      gap: 0.55rem;
-      font-size: 0.76rem;
-      font-family: var(--font-sans);
+      gap: 0.5rem;
+      font-size: 11px;
+      font-family: var(--font-interface);
       flex-wrap: wrap;
     }
 
     .kbd {
-      background: #111016;
-      border: 1px solid var(--border);
-      border-radius: 3px;
-      padding: 0.1rem 0.35rem;
-      font-family: var(--font-mono);
-      font-size: 0.68rem;
-      color: var(--accent-primary);
+      background: var(--bg-editor);
+      border: 1px solid var(--border-color);
+      border-radius: 2px;
+      padding: 0.05rem 0.35rem;
+      font-family: var(--font-code);
+      font-size: 10px;
+      color: var(--syn-blue);
       font-weight: 500;
     }
 
     /* Command Palette / Slash Menu (Variant B) */
     .slash-menu {
       position: absolute;
-      top: 60px;
-      left: 60px;
-      background: var(--surface-elevated);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6);
+      top: 106px;
+      left: 16px;
+      background: var(--bg-panels);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.95);
       z-index: 50;
       width: 320px;
-      max-width: calc(100% - 20px);
+      max-width: calc(100% - 28px);
       overflow: hidden;
       animation: fadeIn 0.12s ease-out;
     }
 
     @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(-4px); }
+      from { opacity: 0; transform: translateY(-3px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
     .slash-menu-header {
-      padding: 0.45rem 0.75rem;
-      background: #1C1B25;
-      border-bottom: 1px solid var(--border);
-      font-size: 0.72rem;
-      color: var(--text-secondary);
-      font-family: var(--font-sans);
+      padding: 0.35rem 0.75rem;
+      background: #1C1C1C;
+      border-bottom: 1px solid var(--border-color);
+      font-size: 10px;
+      color: var(--text-muted);
+      font-family: var(--font-interface);
       display: flex;
       justify-content: space-between;
-      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 600;
     }
 
     .slash-item {
-      padding: 0.55rem 0.75rem;
+      padding: 0.5rem 0.75rem;
       display: flex;
       align-items: center;
       justify-content: space-between;
       cursor: pointer;
-      font-family: var(--font-sans);
-      font-size: 0.82rem;
+      font-family: var(--font-interface);
+      font-size: 12px;
       color: var(--text-primary);
       border-left: 2px solid transparent;
-      transition: background 0.1s ease, border-color 0.1s ease;
+      transition: none;
     }
 
     .slash-item:hover, .slash-item.active {
-      background: rgba(184, 161, 245, 0.12);
-      color: #fff;
-      border-left-color: var(--accent-primary);
+      background: var(--bg-selected);
+      color: #FFFFFF;
+      border-left-color: var(--syn-blue);
     }
 
     .slash-item-desc {
-      font-size: 0.72rem;
-      color: var(--text-secondary);
+      font-size: 11px;
+      color: var(--text-muted);
       margin-top: 0.1rem;
     }
 
     /* Thinking State Spinner */
     .thinking-state {
-      color: var(--accent-primary);
-      font-size: 0.78rem;
+      color: var(--syn-blue);
+      font-size: 11px;
       display: inline-flex;
       align-items: center;
-      gap: 0.45rem;
-      padding: 0.15rem 0;
+      gap: 0.4rem;
+      padding: 0.1rem 0;
     }
 
     .spinner {
       display: inline-block;
-      width: 11px;
-      height: 11px;
-      border: 2px solid rgba(184, 161, 245, 0.25);
+      width: 10px;
+      height: 10px;
+      border: 1.5px solid rgba(103, 184, 232, 0.25);
       border-radius: 50%;
-      border-top-color: var(--accent-primary);
+      border-top-color: var(--syn-blue);
       animation: spin 0.7s linear infinite;
     }
 
@@ -632,48 +712,49 @@
     /* Toast Notification */
     .toast-container {
       position: fixed;
-      bottom: 2rem;
-      right: 2rem;
+      bottom: 1.5rem;
+      right: 1.5rem;
       z-index: 100;
       display: flex;
       flex-direction: column;
-      gap: 0.5rem;
+      gap: 0.4rem;
     }
 
     .toast {
-      background: #141f1a;
-      border: 1px solid rgba(168, 216, 197, 0.35);
-      color: var(--accent-success);
-      padding: 0.75rem 1.15rem;
-      border-radius: 6px;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+      background: var(--bg-panels);
+      border: 1px solid var(--border-color);
+      color: var(--syn-green);
+      padding: 0.6rem 0.95rem;
+      border-radius: 3px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.85);
       display: flex;
       align-items: center;
-      gap: 0.65rem;
-      font-size: 0.82rem;
+      gap: 0.5rem;
+      font-size: 11.5px;
       font-weight: 500;
-      animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      animation: slideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     @keyframes slideUp {
-      from { transform: translateY(16px); opacity: 0; }
+      from { transform: translateY(12px); opacity: 0; }
       to { transform: translateY(0); opacity: 1; }
     }
 
     /* Responsive adjustments */
     @media (max-width: 768px) {
       header {
+        height: auto;
+        padding: 0.5rem 1rem;
         flex-direction: column;
         align-items: flex-start;
-        gap: 0.65rem;
-        padding: 0.65rem 1rem;
+        gap: 0.5rem;
       }
       .experiment-controls {
         width: 100%;
         justify-content: space-between;
       }
       main {
-        padding: 0.85rem 0.75rem;
+        padding: 0.75rem;
       }
       .slash-menu {
         left: 10px;
@@ -686,7 +767,7 @@
 
   <header>
     <div class="brand">
-      <span class="brand-symbol">⚔</span>
+      <span class="brand-mark">▤</span>
       <span class="brand-title">Toggle Wars</span>
       <span class="brand-status-indicator">
         <span class="brand-status-dot"></span>
@@ -727,8 +808,14 @@
       <div class="editor-header">
         <div class="editor-header-left">
           <div class="editor-tab">
-            <span class="editor-tab-icon">🐍</span>
+            <span class="editor-tab-icon">▤</span>
             <span id="editorTabFilename">example.py</span>
+            <span class="editor-tab-close">×</span>
+          </div>
+          <div class="editor-breadcrumb">
+            <span>Toggle Wars</span>
+            <span>/</span>
+            <span class="editor-breadcrumb-active">example.py</span>
           </div>
           <div class="task-selector-wrapper">
             <label for="taskSelector" class="task-selector-label">Task:</label>
@@ -739,11 +826,11 @@
               <option value="greet_user">greet_user (User greeting)</option>
               <option value="multiply">multiply (Two numbers)</option>
             </select>
-            <span id="taskMismatchNotice" class="task-mismatch-notice" style="display: none; font-size: 0.72rem; color: #E5C07B; background: var(--warning-bg); border: 1px solid rgba(229, 192, 123, 0.3); padding: 0.15rem 0.5rem; border-radius: 4px; margin-left: 0.4rem;"></span>
+            <span id="taskMismatchNotice" class="task-mismatch-notice"></span>
           </div>
         </div>
         <div class="editor-actions">
-          <span id="editorStatusHint" style="font-size: 0.72rem; color: var(--text-secondary);"></span>
+          <span id="editorStatusHint" style="font-size: 11px; color: var(--text-muted);"></span>
         </div>
       </div>
 
@@ -818,7 +905,7 @@
       <!-- Interaction Slot / Status Footer -->
       <div class="editor-footer-bar" id="interactionSlot">
         <div id="footerControls"></div>
-        <div id="footerStatus" style="font-size: 0.72rem; color: var(--text-secondary);"></div>
+        <div id="footerStatus" style="font-size: 11px; color: var(--text-muted);">Ln 15 Col 1</div>
       </div>
     </div>
   </main>
@@ -1317,7 +1404,7 @@ assert multiply(-2, 5) == -10
       }
 
       if (isAccepted) {
-        footerControls.innerHTML = `<span style="color: var(--accent-success); font-size: 0.78rem; font-weight: 500;">✓ AI suggestion accepted and inserted.</span>`;
+        footerControls.innerHTML = `<span style="color: var(--syn-green); font-size: 11px; font-weight: 500;">✓ AI suggestion accepted and inserted.</span>`;
         if (hint) hint.textContent = "✓ AI suggestion accepted";
         return;
       }
@@ -1325,7 +1412,7 @@ assert multiply(-2, 5) == -10
       // Bug 2: Show concise, honest message for unsupported tasks
       if (analysis.isUnsupported) {
         footerControls.innerHTML = `
-          <div class="ghost-hint-bar" style="color: var(--warning);">
+          <div class="ghost-hint-bar" style="color: var(--syn-rose);">
             <span>⚠️</span>
             <span id="unsupportedTaskMsg" style="font-weight: 500;">This task isn't supported in the demo yet. Select a supported task to try its AI completion.</span>
           </div>
@@ -1338,8 +1425,8 @@ assert multiply(-2, 5) == -10
       if (isDismissed && currentTask && dismissedTaskKey === currentTask.key && !isTaskCompletedInCode(currentTask, textarea.value)) {
         footerControls.innerHTML = `
           <div class="ghost-hint-bar">
-            <span style="color: var(--text-secondary);">Suggestion dismissed for ${escapeHtml(currentTask.name)}</span>
-            <button id="btnRestoreGhost" class="btn btn-subtle" style="font-size: 0.74rem; padding: 0.2rem 0.5rem;">
+            <span style="color: var(--text-muted);">Suggestion dismissed for ${escapeHtml(currentTask.name)}</span>
+            <button id="btnRestoreGhost" class="btn btn-subtle" style="font-size: 11px; padding: 0.15rem 0.45rem;">
               Restore suggestion
             </button>
           </div>
@@ -1359,14 +1446,14 @@ assert multiply(-2, 5) == -10
       if (hasGhostSuggestionAvailable() && currentTask) {
         footerControls.innerHTML = `
           <div class="ghost-hint-bar">
-            <span style="color: var(--accent-primary); font-weight: 500;">💡 Suggestion available for ${escapeHtml(currentTask.name)}:</span>
+            <span style="color: var(--syn-blue); font-weight: 500;">💡 Suggestion available for ${escapeHtml(currentTask.name)}:</span>
             <span><span class="kbd">Tab</span> Accept</span>
             <span><span class="kbd">Esc</span> Dismiss</span>
           </div>
         `;
         if (hint) hint.textContent = "Inline suggestion active";
       } else {
-        footerControls.innerHTML = `<span style="color: var(--text-secondary); font-size: 0.78rem;">Type Python code. Tab for indentation.</span>`;
+        footerControls.innerHTML = `<span style="color: var(--text-muted); font-size: 11px;">Type Python code. Tab for indentation.</span>`;
         if (hint) hint.textContent = "Ready";
       }
     }
@@ -1379,18 +1466,18 @@ assert multiply(-2, 5) == -10
       const currentTask = analysis.supportedTask;
 
       if (isAccepted) {
-        footerControls.innerHTML = `<span style="color: var(--accent-success); font-size: 0.78rem; font-weight: 500;">✓ AI suggestion accepted and inserted.</span>`;
+        footerControls.innerHTML = `<span style="color: var(--syn-green); font-size: 11px; font-weight: 500;">✓ AI suggestion accepted and inserted.</span>`;
         if (hint) hint.textContent = "✓ AI suggestion accepted";
         return;
       }
 
       if (analysis.isUnsupported) {
         footerControls.innerHTML = `
-          <div style="display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap;">
-            <button id="btnOpenSlash" class="btn btn-primary" style="padding: 0.25rem 0.65rem; font-size: 0.74rem;">
+          <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+            <button id="btnOpenSlash" class="btn btn-primary" style="padding: 0.2rem 0.55rem; font-size: 11px;">
               ⚡ Open /ai Menu
             </button>
-            <span id="unsupportedTaskMsg" style="color: var(--warning); font-size: 0.76rem; font-weight: 500;">
+            <span id="unsupportedTaskMsg" style="color: var(--syn-rose); font-size: 11px; font-weight: 500;">
               ⚠️ This task isn't supported in the demo yet. Select a supported task to try its AI completion.
             </span>
           </div>
@@ -1406,11 +1493,11 @@ assert multiply(-2, 5) == -10
 
       const taskLabel = currentTask ? ` for ${currentTask.name}` : "";
       footerControls.innerHTML = `
-        <div style="display: flex; align-items: center; gap: 0.55rem;">
-          <button id="btnOpenSlash" class="btn btn-primary" style="padding: 0.25rem 0.65rem; font-size: 0.74rem;">
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <button id="btnOpenSlash" class="btn btn-primary" style="padding: 0.2rem 0.55rem; font-size: 11px;">
             ⚡ Open /ai Menu${escapeHtml(taskLabel)}
           </button>
-          <span style="color: var(--text-secondary); font-size: 0.76rem;">Or type <span class="kbd">/ai</span> inside editor</span>
+          <span style="color: var(--text-muted); font-size: 11px;">Or type <span class="kbd">/ai</span> inside editor</span>
         </div>
       `;
       if (hint) hint.textContent = "Type /ai to trigger";
@@ -1437,8 +1524,29 @@ assert multiply(-2, 5) == -10
       });
     }
 
+    function positionSlashMenu() {
+      const menu = document.getElementById("slashMenu");
+      if (!menu) return;
+      const val = textarea.value;
+      const cursorPos = textarea.selectionStart != null ? textarea.selectionStart : val.length;
+      const beforeCursor = val.slice(0, cursorPos);
+      const lines = beforeCursor.split("\n");
+      const lineIndex = Math.max(0, lines.length - 1);
+
+      const lineHeight = 22;
+      const paddingTop = 12;
+
+      // Position cleanly right below the line where /ai is typed or invoked
+      const calculatedTop = paddingTop + ((lineIndex + 1) * lineHeight) + 6;
+      const maxTop = Math.max(100, (textarea.clientHeight || 300) - 180);
+      menu.style.top = `${Math.min(calculatedTop, maxTop)}px`;
+      menu.style.left = "16px";
+    }
+
     function openSlashMenu() {
       const menu = document.getElementById("slashMenu");
+      if (!menu) return;
+      positionSlashMenu();
       menu.style.display = "block";
       activeSlashIndex = 0;
       updateActiveSlashItem();

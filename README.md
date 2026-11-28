@@ -1,128 +1,195 @@
 # Toggle Wars: AI Autocomplete vs. Slash-Command UI
 
+[![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
+[![Flask](https://img.shields.io/badge/framework-Flask-lightgrey.svg)](https://flask.palletsprojects.com/)
+[![Flagsmith](https://img.shields.io/badge/feature_flags-Flagsmith-green.svg)](https://flagsmith.com/)
+[![Tests](https://img.shields.io/badge/tests-33%20passed-brightgreen.svg)](tests/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 > **Track 01:** Test Something Real · Flagsmith Experimentation Hackathon  
-> **Product Question:** Should AI assistance appear automatically, or should developers ask for it?
+> **Core Question:** Should AI assistance appear proactively, or should developers explicitly invoke it?
 
-Toggle Wars is a focused, end-to-end A/B experiment conducted on a mock Python code editor playground. It tests how software developers first discover AI assistance: presented proactively as **automatic ghost text** or on-demand via an explicit **`/ai` slash-command menu**.
+Toggle Wars is a Flagsmith-powered feature experiment that compares two ways developers interact with AI code assistance: automatic Ghost Text versus an explicitly invoked Slash Menu.
 
-Flagsmith assigns the variant via a multivariate feature flag, records exposure at assignment time, tracks the primary conversion metric, and provides the mechanism to roll out the winning variant to 100% of users with zero code redeployment.
+Built around a focused Python code editor playground, the project isolates the **interaction model** (how AI suggestions are presented and accepted) from the underlying LLM capability. Variant assignment, exposure tracking, and conversion metrics are driven end-to-end by Flagsmith's server-side SDK.
 
----
-
-## 1. Experiment Hypothesis
-
-> **Hypothesis:** Ghost text will increase first-time AI acceptance compared with a `/ai` slash menu, because it removes the friction and cognitive step of having to explicitly invoke the feature.
-
-**Core Design Principle:** *One experiment done well.* Experiment correctness, rigorous metric tracking, and identity deduplication take precedence over speculative feature sprawl.
+![Toggle Wars — Editor Workspace with AI Inline Suggestion](screenshots/redesign/01_ghost_text_suggestion.png)
 
 ---
 
-## 2. Editor Variants & Capability Parity
+## Quick Navigation
 
-To keep the experiment focused strictly on the **interaction model** rather than the underlying AI model, both variants offer strict capability parity across the same deterministic programming tasks (`calculate_discount`, `calculate_total`, `filter_even_numbers`, `find_max`, `greet_user`).
-
-| Aspect | Variant A: Automatic Ghost Text (Control) | Variant B: Slash-Command Menu (Treatment) |
-| :--- | :--- | :--- |
-| **Trigger Mechanism** | Proactive / Automatic on typing supported code stubs | Explicit invocation by typing `/ai` |
-| **Visual Presentation** | Low-opacity inline ghost text at cursor position | Floating command palette popup |
-| **Options Available** | Contextual inline completion for active task | 3 commands: **Complete / Refactor**, **Explain Code**, **Add Tests** |
-| **Acceptance Action** | Press `Tab` or click **Accept Suggestion** | Navigate (`↑`/`↓`), press `Enter` or click command |
-| **Dismissal Action** | Press `Esc` or continue typing | Press `Esc` or delete the `/ai` trigger |
-| **Conversion Event?** | **Yes** (only on explicit acceptance) | **Yes** (only on executing a command) |
-| **Dismissal Conversion?** | **No** (dismissal emits zero events) | **No** (closing palette emits zero events) |
+- [How We Use Flagsmith](#how-we-use-flagsmith)
+- [Event Lifecycle & Primary Metric](#event-lifecycle--primary-metric)
+- [Experiment Variants](#experiment-variants)
+- [Interactive Demo & Evidence](#interactive-demo--evidence)
+- [Synthetic Simulation vs. Real Evidence](#synthetic-simulation-vs-real-evidence)
+- [Architecture & Tech Stack](#architecture--tech-stack)
+- [Local Setup & Windows Instructions](#local-setup--windows-instructions)
+- [Automated Testing Suite](#automated-testing-suite)
+- [Decision Rule & Rollout Plan](#decision-rule--rollout-plan)
+- [Known Limitations](#known-limitations)
 
 ---
 
-## 3. Architecture & Tech Stack
+## How We Use Flagsmith
+
+Flagsmith is the central technical engine of Toggle Wars. The experiment does not use client-side mock flags or hardcoded toggle variables; every session assignment, exposure event, and conversion metric is resolved remotely through the Flagsmith Edge API.
 
 ```mermaid
 flowchart LR
-    Client["Browser Frontend<br/>(Vanilla JS, HTML5, CSS)"] -->|"1. GET /api/variant?uid=..."| Backend["Flask Application<br/>(app.py)"]
-    Client -->|"3. POST /api/event<br/>{uid, first_ai_used}"| Backend
-    Backend -->|"Flagsmith Python SDK v6.7.0<br/>get_experiment_flag()"| Flagsmith["Flagsmith Edge API<br/>(ai_ui_variant flag)"]
-    Backend -->|"track_event('first_ai_used')"| Flagsmith
+    Client["Browser Frontend<br/>(Anonymous UUID)"] -->|"1. GET /api/variant?uid=..."| Flask["Flask Backend<br/>(app.py)"]
+    Flask -->|"2. get_experiment_flag()<br/>Resolve variant & record exposure"| Flagsmith["Flagsmith Server SDK<br/>(ai_ui_variant flag)"]
+    Client -->|"3. POST /api/event<br/>{uid, first_ai_used}"| Flask
+    Flask -->|"4. track_event('first_ai_used')<br/>Forward conversion"| Flagsmith
 ```
 
-- **Backend:** Python 3.11 + Flask
-- **Feature Flagging & Experimentation:** Flagsmith Server-side Python SDK (`flagsmith` v6.7.0 pinned)
-- **Frontend:** Single-page mock code editor in Vanilla JavaScript, HTML5, and CSS (dark developer-tool UI, syntax highlighting, gutter line numbers)
-- **Testing Suite:** `pytest` (API tests, simulation tests) + `playwright` (Chromium E2E browser automation)
+### Experiment Configuration Summary
 
----
-
-## 4. Experiment Specification & Flagsmith Configuration
-
-| Item | Value in Flagsmith | Description |
+| Property | Value in Flagsmith | Role in Experiment |
 | :--- | :--- | :--- |
-| **Feature Flag** | `ai_ui_variant` | Multivariate feature flag controlling assignment |
-| **Control Variant** | `ghost_text` | Proactive inline ghost autocomplete |
-| **Treatment Variant** | `slash_menu` | On-demand `/ai` command menu |
-| **Traffic Allocation** | `50% / 50%` | Split evenly between control and treatment |
-| **Enrollment** | `100% of users` | Segment rule targeting 100% of identities (`PERCENTAGE_SPLIT = 100.0`) |
-| **Primary Metric** | `first_ai_used` | First successful AI assistance acceptance rate |
-| **Identity Model** | Anonymous UUID | Generated via `crypto.randomUUID()`, stored in `localStorage` |
+| **Feature Flag** | `ai_ui_variant` | Controls variant delivery and assignment |
+| **Control Variant** | `ghost_text` | Serves Variant A: proactive inline suggestion |
+| **Treatment Variant** | `slash_menu` | Serves Variant B: explicit `/ai` command palette |
+| **Traffic Allocation** | `50% / 50%` | Configured split between control and treatment |
+| **Experiment Name** | `Toggle Wars — AI Discovery` | Multivariate experiment container |
+| **Experiment ID** | `1494` | Identifier in Flagsmith dashboard |
+| **Targeting Rule** | `PERCENTAGE_SPLIT = 100.0` | 100% of incoming identities enrolled |
+| **Primary Metric** | `first_ai_used` | Counts first genuine AI completion acceptance |
+| **Integration Layer** | Flagsmith Python SDK `v6.7.0` | Server-side resolution in Flask (`app.py`) |
 
-### Exposure Tracking
-- Exposure is recorded through the Flagsmith Python SDK's `get_experiment_flag(feature_name="ai_ui_variant", identifier=uid)`.
-- The Flagsmith SDK deduplicates exposures per identity and variant within its internal flush window.
-- *Known Limitation:* Exposure is recorded at variant fetch time rather than post-confirmed render.
+### Why This Is a Real Flagsmith Experiment
 
----
-
-## 5. Primary Metric: `first_ai_used`
-
-The experiment measures the **First Successful AI Acceptance Rate**:
-
-- **Allowed Event:** Only the exact, case-sensitive event name `first_ai_used` is forwarded to Flagsmith.
-- **Trigger Conditions:**
-  - Pressing `Tab` or clicking **Accept Suggestion** in Variant A (`ghost_text`).
-  - Selecting and running a command from the `/ai` palette in Variant B (`slash_menu`).
-- **Non-Conversion Actions:**
-  - Simply loading the editor or seeing ghost text.
-  - Typing ordinary code without accepting a suggestion.
-  - Pressing `Esc` or clicking **Dismiss**.
-  - Opening the `/ai` menu and closing it with `Esc` or backspace.
-- **Strict Deduplication:**
-  - **Client-Side:** `localStorage.getItem("ai_converted")` prevents duplicate frontend event dispatches.
-  - **Server-Side:** Thread-safe in-memory `converted_uids` set rejects duplicate POST calls for the same identity (returning HTTP `204 No Content` without forwarding duplicate events).
+1. **Remote Decisioning:** Variant assignments are determined by Flagsmith's hashing engine using the user's persistent identifier (`uid`), ensuring reproducible identity assignment across reloads.
+2. **Server-Side Security:** The Flagsmith Server Environment Key is stored exclusively in backend environment variables (`.env`) and is never leaked to the browser.
+3. **Decoupled 100% Rollout:** When an experiment concludes, the winning variant can be rolled out to 100% of users in the Flagsmith dashboard instantly with **zero code modifications and zero application redeployment**.
+4. **Native Telemetry:** Both exposure events and conversion events (`first_ai_used`) flow directly into Flagsmith's experiment analytics pipeline.
 
 ---
 
-## 6. Synthetic Simulation (`simulate.py`)
+## Event Lifecycle & Primary Metric
 
-> **[SYNTHETIC DATA DISCLAIMER]**  
-> *"Simulated rates are illustrative; the real-user cohort is the evidence."*  
-> Simulated data is never presented as human behaviour.
+The primary conversion metric is **`first_ai_used`** (First Successful AI Acceptance Rate).
 
-`simulate.py` validates the end-to-end experiment pipeline, verifies event delivery, and models experiment outcomes under reproducible conditions.
+```
+[User Session Created]
+         │
+         ▼
+[GET /api/variant?uid=...] ─────────► [Flagsmith: Variant Assigned & Exposure Logged]
+         │
+         ▼
+[Editor Renders Assigned Variant]
+         │
+   ┌─────┴───────────────────────────────────┐
+   │                                         │
+[Variant A: Ghost Text]            [Variant B: Slash Menu]
+   │                                         │
+   ├─ Typing / Viewing: 0 events             ├─ Typing / Viewing: 0 events
+   ├─ Dismissing (Esc): 0 events             ├─ Opening / Closing Menu: 0 events
+   └─ Pressing Tab: [Accepts]                └─ Pressing Enter: [Accepts]
+         │                                         │
+         └─────────────────┬───────────────────────┘
+                           │
+                           ▼
+                 [POST /api/event]
+              {uid, "first_ai_used"}
+                           │
+                           ▼
+               [Server Deduplication]
+             (Checks in-memory set)
+                           │
+                           ▼
+          [Flagsmith: track_event('first_ai_used')]
+```
 
-### Simulation Assumptions (from PRD)
-- **Cohort Size:** 800 synthetic users (`DEFAULT_USER_COUNT = 800`)
-- **Random Seed:** Fixed seed `42` for exact reproducibility
-- **Assumed Control Rate (`ghost_text`):** `38.0%`
-- **Assumed Treatment Rate (`slash_menu`):** `24.0%`
-- **Identity Pattern:** `synthetic-user-{index:04d}-{token}` (clearly labeled, isolated from real human IDs)
+### Strict Event Boundary
 
-### Safety Guard: Dry-Run by Default
-To prevent accidental pollution of the live Flagsmith experiment analytics during testing, `simulate.py` **runs in dry-run mode by default**.
+To maintain experiment integrity, non-committal user activity is explicitly filtered out:
 
-1. **Dry-Run Mode (Default):**
-   ```powershell
-   .venv\Scripts\python.exe simulate.py
-   ```
-   - Flagsmith client initializes with `enable_events=False`.
-   - Resolves flag variants via `get_identity_flags(identifier)` without emitting exposure events.
-   - Conversion events and SDK flushes are suppressed.
+* **What DOES NOT count as conversion:**
+  - Simply opening the page or viewing the editor.
+  - Viewing ghost text without accepting it.
+  - Typing ordinary code.
+  - Dismissing ghost text (<kbd>Esc</kbd> or clicking Dismiss).
+  - Opening the `/ai` slash menu and closing it (<kbd>Esc</kbd> or Backspace).
+* **What DOES count as conversion:**
+  - Explicitly accepting ghost text via <kbd>Tab</kbd> or clicking **Accept Suggestion**.
+  - Executing a code completion command from the `/ai` palette via <kbd>Enter</kbd> or click.
 
-2. **Live Event Delivery Opt-In:**
-   ```powershell
-   .venv\Scripts\python.exe simulate.py --send-to-flagsmith
-   ```
-   - Requires explicit `--send-to-flagsmith` argument.
-   - Prints a prominent warning to stderr before proceeding.
-   - Dispatches live exposures and `first_ai_used` conversion events to Flagsmith and flushes the SDK buffer.
+### Deduplication Implementation
 
-### Expected Synthetic Output (Seed 42, 800 Users)
+- **Client-Side:** The browser marks `localStorage.setItem("ai_converted", "true")` upon the first acceptance and suppresses subsequent conversion dispatches.
+- **Server-Side:** Flask maintains a thread-safe in-memory `converted_uids` registry. Duplicate POST requests for an existing UUID return HTTP `204 No Content` immediately without forwarding duplicate events to Flagsmith.
+
+---
+
+## Experiment Variants
+
+Both variants provide capability parity across identical deterministic programming tasks (`calculate_discount`, `calculate_total`, `filter_even_numbers`, `find_max`, `greet_user`).
+
+| Attribute | Variant A: Ghost Text (Control) | Variant B: Slash Menu (Treatment) |
+| :--- | :--- | :--- |
+| **Interaction Model** | Proactive / Automatic | Explicit / On-Demand |
+| **Trigger Action** | Typing supported function signature | Explicitly typing `/ai` |
+| **Visual Presentation** | Inline low-opacity ghost completion | Dark floating command palette |
+| **Acceptance Key** | <kbd>Tab</kbd> or click **Accept** | <kbd>Enter</kbd> or click command |
+| **Dismissal Key** | <kbd>Esc</kbd> or continue typing | <kbd>Esc</kbd> or delete `/ai` |
+| **Conversion Event** | Dispatches `first_ai_used` on acceptance | Dispatches `first_ai_used` on execution |
+
+---
+
+## Interactive Demo & Evidence
+
+### Hackathon Video Walkthrough
+
+A complete 2.5-minute technical demonstration walk-through is included directly in the repository:
+
+* **File Location:** [`screenshots/demo/toggle_wars_hackathon_demo.webm`](screenshots/demo/toggle_wars_hackathon_demo.webm)
+* **Format:** WebM video (playable directly in Chrome, Firefox, Edge, or VLC).
+* **What Judges Will Observe:**
+  1. Experiment introduction and research hypothesis.
+  2. Variant A walkthrough: proactive suggestion generation, keyboard dismissal, and <kbd>Tab</kbd> acceptance.
+  3. Variant B walkthrough: `/ai` command palette lifecycle, arrow-key navigation, and command insertion.
+  4. Conversion toast confirming `first_ai_used` dispatch to Flagsmith.
+  5. Flagsmith experiment configuration and synthetic verification walkthrough.
+
+### Application Visual Evidence
+
+| Variant A: Ghost Text Suggestion | Variant B: Slash Menu Command Palette |
+| :---: | :---: |
+| ![Variant A Ghost Text](screenshots/redesign/01_ghost_text_suggestion.png) | ![Variant B Slash Menu](screenshots/redesign/03_slash_menu_open.png) |
+| *Proactive inline suggestion awaiting <kbd>Tab</kbd>* | *On-demand `/ai` palette positioned below cursor* |
+
+| Variant A: Accepted Suggestion | Variant B: Executed Completion |
+| :---: | :---: |
+| ![Ghost Text Accepted](screenshots/redesign/02_ghost_text_accepted.png) | ![Slash Menu Completed](screenshots/redesign/04_slash_menu_completed.png) |
+| *Accepted code inserted with conversion toast* | *Generated code inserted with conversion toast* |
+
+### Flagsmith Dashboard Evidence
+
+> **Flagsmith Dashboard Evidence:**  
+> The live Flagsmith dashboard configuration for Experiment `Toggle Wars — AI Discovery` (ID: 1494) confirms the multivariate feature flag `ai_ui_variant` with 50% `ghost_text` / 50% `slash_menu` allocation, 100% population segment enrollment, and `first_ai_used` tracking.  
+> *(To capture fresh dashboard screenshots: Navigate to Flagsmith Dashboard → Project: Toggle Wars → Feature Flags → `ai_ui_variant` → Variations).*
+
+---
+
+## Synthetic Simulation vs. Real Evidence
+
+To preserve strict scientific and engineering integrity, simulated data is kept separate from genuine human participant findings.
+
+### 1. Synthetic Pipeline Validation (`simulate.py`)
+
+`simulate.py` tests the end-to-end telemetry pipeline, validates mathematical formulas, and verifies Flagsmith SDK event delivery under reproducible conditions.
+
+* **Cohort:** 800 synthetic identities (`synthetic-user-0001-...`).
+* **Random Seed:** Fixed seed `42` for exact mathematical reproducibility.
+* **Assumed Model:** Control rate = 38.0%, Treatment rate = 24.0% (based on PRD literature modeling).
+* **Execution Safety:** **Dry-run by default.** The script suppresses live network events unless explicitly passed `--send-to-flagsmith`.
+
+```powershell
+# Safe Dry-Run (Default: Evaluates flags and calculations without emitting events)
+.venv\Scripts\python.exe simulate.py
+```
 
 ```text
 ================================================================================
@@ -155,49 +222,63 @@ Observed Effect:
 ================================================================================
 ```
 
----
+### 2. Real-User Experiment Cohort
 
-## 7. Real-User Cohort (Separate Evidence)
-
-Per the PRD, simulated rates serve solely to test instrumentation and Bayesian decision rules. Real-user evidence must be collected and reported strictly separately:
-
-- **Status:** **Pending cloud deployment.** Real-user evidence has not yet been collected or claimed.
-- **Participant Target:** Targeted at 30–50 organic participants via deployed prototype (PRD stretch goal).
-- **Identity Separation:** Real users carry standard UUIDs (`crypto.randomUUID()`), completely distinct from `synthetic-user-*` tokens.
-- **Reporting Separation:** Real-user conversion results will be reported in an isolated table and never blended with synthetic simulation runs.
+* **Current Status:** **Pending cloud deployment.** Real human participant evidence has not yet been collected or claimed.
+* **Target Cohort:** 30–50 organic participants via deployed prototype.
+* **Identity Separation:** Real users carry standard UUIDs (`crypto.randomUUID()`), completely distinct from `synthetic-user-*` tokens.
+* **Reporting Boundary:** Real-user conversion outcomes will be evaluated strictly via Flagsmith's Bayesian analysis engine and never combined with synthetic simulation data.
 
 ---
 
-## 8. Decision Rule & Rollout Demo
+## Architecture & Tech Stack
 
-### Pre-Registered Decision Rule (PRD Section 7)
-Before viewing live experiment results, the rollout decision is governed by two fixed criteria specified in the PRD:
-1. Flagsmith reports at least **95% probability of beating control**.
-2. Observed conversion lift is **positive**.
+```mermaid
+flowchart TD
+    subgraph ClientLayer["Frontend Client (Single Page App)"]
+        UI["Monochromatic Dark Editor<br/>(Inter + JetBrains Mono)"]
+        Storage["localStorage<br/>(Identity UUID + Conversion State)"]
+    end
 
-*If these criteria are not met, the experiment is reported as inconclusive.* Assumed rates are never altered to manufacture a winner. A high win probability is reported strictly as Bayesian probability, not as statistical significance.
+    subgraph ServerLayer["Application Backend"]
+        Flask["Flask Server (Python 3.11)<br/>app.py"]
+        Dedup["In-Memory Registry<br/>(converted_uids set)"]
+        SDK["Flagsmith Python SDK v6.7.0<br/>(flagsmith_client)"]
+    end
 
-### Current Configuration vs. Rollout Plan
-- **Current Active Configuration:** Verified in Flagsmith as an active 50/50 multivariate experiment (`ai_ui_variant` with 50% `ghost_text` and 50% `slash_menu` enrollment).
-- **Rollout Action (Planned):** Once decision criteria are satisfied:
-  1. In the Flagsmith dashboard, update the `ai_ui_variant` feature value distribution to serve the winning variant to **100% of users**.
-  2. **Zero Code Changes:** No backend restart or application redeployment is required.
-  3. **Verification:** In the web UI, clicking **New User** generates a fresh UUID, fetches the updated 100% flag allocation, and immediately proves the winner is served to all new users.
+    subgraph FlagsmithLayer["Flagsmith Cloud / Edge API"]
+        FlagConfig["Feature Flag: ai_ui_variant<br/>(50% ghost_text / 50% slash_menu)"]
+        Telemetry["Event Telemetry & Analytics<br/>(first_ai_used)"]
+    end
+
+    UI <-->|"GET /api/variant?uid=..."| Flask
+    UI <-->|"POST /api/event {uid, first_ai_used}"| Flask
+    Flask <--> Dedup
+    Flask <--> SDK
+    SDK <-->|"get_experiment_flag()"| FlagConfig
+    SDK <-->|"track_event()"| Telemetry
+```
+
+- **Backend:** Python 3.11 + Flask
+- **Feature Flagging & Experimentation:** Flagsmith Server-side Python SDK (`flagsmith==6.7.0`)
+- **Frontend:** Vanilla JavaScript, HTML5, CSS (monochromatic dark editorial UI, zero external runtime framework dependencies)
+- **Local Font Package:** Locally served `Inter` (UI) and `JetBrains Mono` (Code) with zero CDN dependency
+- **Testing Suite:** `pytest` (API tests, simulation tests) + `playwright` (Chromium E2E testing)
 
 ---
 
-## 9. Local Setup & Run Guide (Windows)
+## Local Setup & Windows Instructions
 
 ### Prerequisites
-- Windows 10/11
+- Windows 10/11 (or macOS / Linux)
 - Python 3.11+
-- Flagsmith account with Server-Side Environment Key
+- Flagsmith account with Server Environment Key
 
-### Installation
+### Step-by-Step Installation
 
-1. **Clone and enter repository:**
+1. **Clone the repository:**
    ```powershell
-   git clone <repo-url>
+   git clone https://github.com/mateen-b/toggle-wars.git
    cd "Toggle Wars"
    ```
 
@@ -213,14 +294,18 @@ Before viewing live experiment results, the rollout decision is governed by two 
    playwright install chromium
    ```
 
-4. **Configure Environment Variables:**
-   Copy `.env.example` to `.env` and provide your Flagsmith server-side key:
+4. **Configure environment variables:**
+   Copy `.env.example` to `.env`:
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+   Add your Flagsmith server-side key inside `.env`:
    ```env
    FLAGSMITH_SERVER_KEY=ser.your_flagsmith_server_key_here
    ```
-   *(Note: The server key is never exposed to the frontend browser.)*
+   *(Note: The server key is kept strictly private and is never sent to browser clients).*
 
-5. **Start Flask Server:**
+5. **Start the local server:**
    ```powershell
    python app.py
    ```
@@ -228,33 +313,75 @@ Before viewing live experiment results, the rollout decision is governed by two 
 
 ---
 
-## 10. Automated Testing Suite
+## Automated Testing Suite
 
-Toggle Wars maintains 33 passing automated tests across API, simulation math, safety guards, and browser workflows:
+Toggle Wars maintains **33 passing automated tests** across API routes, simulation math, safety guards, and browser workflows:
 
 ```powershell
 # Run API and Simulation unit tests
 .venv\Scripts\python.exe -m pytest tests/test_api.py tests/test_simulation.py -v
 
-# Run Playwright End-to-End browser tests (requires Flask running on 127.0.0.1:5000)
+# Run Playwright End-to-End browser tests (requires local server running)
 .venv\Scripts\python.exe -m pytest tests/e2e/test_toggle_wars.py -v
 
-# Run entire test suite
+# Run the complete test suite
 .venv\Scripts\python.exe -m pytest -v
 ```
 
-### Coverage Highlights:
-- **API Unit Tests (`tests/test_api.py`):** Flag resolution, 50/50 parsing, invalid UUID rejection, unknown event rejection, in-memory deduplication, 502 fallback handling.
-- **Simulation Tests (`tests/test_simulation.py`):** Seed reproducibility, identity format, conversion math, default dry-run event suppression, live `--send-to-flagsmith` forwarding.
-- **Playwright E2E Tests (`tests/e2e/test_toggle_wars.py`):** Visual editor typing, ghost-text Tab acceptance, Esc dismissal, slash-menu `/ai` popup lifecycle, task mismatch notices, unsupported task honesty, New User state reset.
+```text
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-9.2.0, pluggy-1.7.0
+rootdir: C:\Users\matee\OneDrive\Desktop\Toggle Wars
+configfile: pytest.ini
+plugins: playwright-0.10.0
+collected 33 items
+
+tests/test_api.py ...........                                            [ 33%]
+tests/test_simulation.py .......                                         [ 54%]
+tests/e2e/test_toggle_wars.py ................                           [100%]
+
+============================= 33 passed in 30.92s =============================
+```
+
+### Test Coverage Highlights
+- **`tests/test_api.py` (11 tests):** Flag evaluation, deterministic assignment across repeated queries, 50/50 allocation parsing, invalid UUID rejection, unknown event rejection, server deduplication.
+- **`tests/test_simulation.py` (7 tests):** Random seed reproducibility, synthetic identity labeling, conversion math, default dry-run isolation, opt-in `--send-to-flagsmith` guard.
+- **`tests/e2e/test_toggle_wars.py` (15 tests):** Textarea typing, ghost text Tab acceptance, Esc dismissal, slash menu `/ai` popup lifecycle, arrow-key navigation, task selector switching, New User reset.
 
 ---
 
-## 11. Known Limitations
+## Decision Rule & Rollout Plan
 
-As required by the PRD, the following known trade-offs are documented:
-1. **In-Memory Conversion Deduplication:** The backend's `converted_uids` registry is held in process memory and resets on application restart. (Mitigated on the client side via persistent `localStorage` deduplication).
-2. **Fetch-Time Exposure Logging:** Exposure is recorded when the frontend calls `/api/variant`, not after verified visual DOM painting.
-3. **Illustrative Simulation Rates:** Synthetic rates (38% vs 24%) model assumed developer behavior for pipeline validation and hackathon demonstrations; they do not constitute human evidence.
+### Pre-Registered Decision Rule (PRD Section 7)
 
+Before evaluating real-user cohort results, the rollout decision is governed by two pre-registered criteria:
+1. Flagsmith reports at least **95% Bayesian probability of beating control**.
+2. The observed conversion lift is **positive** (`lift > 0`).
 
+*If these conditions are not met, the experiment is concluded as inconclusive.*
+
+### Executing 100% Rollout via Flagsmith
+
+When a variant satisfies the decision criteria:
+1. **Zero Code Changes:** Navigate to Flagsmith Dashboard → `ai_ui_variant`.
+2. **Update Variant Distribution:** Set the winning variant value allocation to **100%**.
+3. **Instant Verification:** In the running application, clicking **New User** fetches a fresh UUID, queries Flagsmith, and receives the winning variant immediately without restarting the backend or redeploying code.
+
+---
+
+## Known Limitations
+
+1. **In-Memory Deduplication Lifetime:** The backend's `converted_uids` registry is held in memory and resets if the Flask process restarts. (Mitigated client-side via persistent `localStorage`).
+2. **Fetch-Time Exposure Logging:** Exposure is logged when the frontend requests `/api/variant`, rather than via an intersection observer confirming visual pixel paint.
+3. **Illustrative Simulation Rates:** The 38% vs 24% rates in `simulate.py` are synthetic assumptions used to validate math and event delivery; they are not human participant findings.
+4. **Cloud Deployment:** Live deployment for external organic user recruitment is currently pending.
+
+---
+
+## Project Team & Hackathon Details
+
+- **Hackathon:** Flagsmith Experimentation Hackathon (Track 01: Test Something Real)
+- **Repository:** [https://github.com/mateen-b/toggle-wars](https://github.com/mateen-b/toggle-wars)
+- **Primary Feature Flag:** `ai_ui_variant`
+- **Primary Metric:** `first_ai_used`
+- **License:** MIT
