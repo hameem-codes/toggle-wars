@@ -6,23 +6,26 @@
   <title>Toggle Wars — AI Discovery A/B Experiment</title>
   <style>
     :root {
-      --bg-base: #13141c;
-      --bg-surface: #1e1f2b;
-      --bg-surface-elevated: #282a3a;
-      --border-color: #36394f;
-      --text-main: #e2e4f0;
-      --text-muted: #8b90ad;
-      --accent: #6366f1;
-      --accent-hover: #4f46e5;
-      --accent-ghost: rgba(99, 102, 241, 0.15);
-      --cyan: #38bdf8;
-      --cyan-border: rgba(56, 189, 248, 0.4);
-      --cyan-bg: rgba(56, 189, 248, 0.08);
-      --success: #10b981;
-      --danger: #ef4444;
-      --warning: #f59e0b;
-      --font-mono: "Fira Code", "Cascadia Code", Consolas, Monaco, monospace;
-      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      --bg-main: #101116;
+      --surface-workspace: #18171F;
+      --surface-elevated: #24222D;
+      --surface-card: #1C1B24;
+      --border: #302D3A;
+      --border-subtle: #262430;
+      --border-focus: #B8A1F5;
+      --accent-primary: #B8A1F5;
+      --accent-primary-subtle: rgba(184, 161, 245, 0.12);
+      --accent-success: #A8D8C5;
+      --accent-success-subtle: rgba(168, 216, 197, 0.12);
+      --text-primary: #E8E4EF;
+      --text-secondary: #9691A5;
+      --text-tertiary: #656075;
+      --danger: #E06C75;
+      --danger-bg: rgba(224, 108, 117, 0.12);
+      --warning: #E5C07B;
+      --warning-bg: rgba(229, 192, 123, 0.12);
+      --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     }
 
     * {
@@ -32,19 +35,21 @@
     }
 
     body {
-      background-color: var(--bg-base);
-      color: var(--text-main);
+      background-color: var(--bg-main);
+      color: var(--text-primary);
       font-family: var(--font-sans);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
     }
 
-    /* Header & Navigation */
+    /* Product Header */
     header {
-      background-color: var(--bg-surface);
-      border-bottom: 1px solid var(--border-color);
-      padding: 0.75rem 1.5rem;
+      background-color: var(--surface-workspace);
+      border-bottom: 1px solid var(--border);
+      padding: 0.65rem 1.5rem;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -55,138 +60,168 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 0.75rem;
+      gap: 0.65rem;
     }
 
-    .brand-icon {
-      font-size: 1.4rem;
+    .brand-symbol {
+      width: 22px;
+      height: 22px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      color: var(--accent-primary);
+      font-size: 0.8rem;
+      font-weight: 700;
     }
 
     .brand-title {
-      font-size: 1.15rem;
-      font-weight: 700;
+      font-size: 0.95rem;
+      font-weight: 600;
       letter-spacing: -0.02em;
-      color: #fff;
+      color: var(--text-primary);
     }
 
-    .brand-subtitle {
-      font-size: 0.75rem;
-      color: var(--text-muted);
-      background: var(--bg-surface-elevated);
-      padding: 0.2rem 0.5rem;
+    .brand-status-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.7rem;
+      color: var(--accent-success);
+      background: var(--accent-success-subtle);
+      border: 1px solid rgba(168, 216, 197, 0.25);
+      padding: 0.15rem 0.45rem;
       border-radius: 4px;
-      margin-left: 0.25rem;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+
+    .brand-status-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent-success);
     }
 
     .experiment-controls {
       display: flex;
       align-items: center;
-      gap: 0.85rem;
+      gap: 0.65rem;
       flex-wrap: wrap;
     }
 
     .badge {
       display: inline-flex;
       align-items: center;
-      gap: 0.4rem;
-      padding: 0.35rem 0.75rem;
-      border-radius: 9999px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      border: 1px solid var(--border-color);
-      background: var(--bg-surface-elevated);
+      gap: 0.35rem;
+      padding: 0.25rem 0.65rem;
+      border-radius: 5px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      transition: all 0.15s ease;
     }
 
     .badge-ghost {
-      color: #a5b4fc;
-      border-color: #6366f1;
-      background: rgba(99, 102, 241, 0.12);
+      color: var(--accent-primary);
+      border-color: rgba(184, 161, 245, 0.35);
+      background: var(--accent-primary-subtle);
     }
 
     .badge-slash {
-      color: #38bdf8;
-      border-color: #0284c7;
-      background: rgba(2, 132, 199, 0.12);
+      color: var(--accent-success);
+      border-color: rgba(168, 216, 197, 0.35);
+      background: var(--accent-success-subtle);
     }
 
     .badge-loading {
-      color: var(--text-muted);
+      color: var(--text-secondary);
+      border-color: var(--border);
     }
 
     .badge-error {
       color: var(--danger);
       border-color: var(--danger);
-      background: rgba(239, 68, 68, 0.1);
+      background: var(--danger-bg);
     }
 
     .uid-display {
       font-family: var(--font-mono);
-      font-size: 0.75rem;
-      color: var(--text-muted);
-      background: var(--bg-base);
-      padding: 0.35rem 0.65rem;
-      border-radius: 6px;
-      border: 1px solid var(--border-color);
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      background: var(--surface-elevated);
+      padding: 0.25rem 0.55rem;
+      border-radius: 5px;
+      border: 1px solid var(--border);
     }
 
     button.btn {
-      background: var(--bg-surface-elevated);
-      color: var(--text-main);
-      border: 1px solid var(--border-color);
-      padding: 0.45rem 0.9rem;
-      font-size: 0.8rem;
+      background: var(--surface-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      padding: 0.35rem 0.75rem;
+      font-size: 0.78rem;
       font-weight: 500;
-      border-radius: 6px;
+      border-radius: 5px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 0.4rem;
-      transition: all 0.15s ease;
+      gap: 0.35rem;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      font-family: var(--font-sans);
     }
 
     button.btn:hover:not(:disabled) {
-      background: #36394f;
-      border-color: #4b4f6b;
+      background: #2b2836;
+      border-color: #3f3b4c;
+      color: #fff;
     }
 
     button.btn-primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: white;
+      background: var(--accent-primary-subtle);
+      border-color: rgba(184, 161, 245, 0.4);
+      color: var(--accent-primary);
     }
 
     button.btn-primary:hover:not(:disabled) {
-      background: var(--accent-hover);
+      background: rgba(184, 161, 245, 0.22);
+      border-color: var(--accent-primary);
+      color: #fff;
     }
 
     button.btn-cyan {
-      background: #0284c7;
-      border-color: #0284c7;
-      color: white;
+      background: var(--accent-primary-subtle);
+      border-color: rgba(184, 161, 245, 0.4);
+      color: var(--accent-primary);
     }
 
     button.btn-cyan:hover:not(:disabled) {
-      background: #0369a1;
+      background: rgba(184, 161, 245, 0.22);
+      border-color: var(--accent-primary);
+      color: #fff;
     }
 
     button.btn-subtle {
       background: transparent;
       border-color: transparent;
-      color: var(--text-muted);
+      color: var(--text-secondary);
     }
 
     button.btn-subtle:hover:not(:disabled) {
-      background: var(--bg-surface-elevated);
-      color: var(--text-main);
+      background: var(--surface-elevated);
+      color: var(--text-primary);
     }
 
     button.btn-sm {
-      padding: 0.25rem 0.6rem;
-      font-size: 0.75rem;
+      padding: 0.2rem 0.5rem;
+      font-size: 0.74rem;
     }
 
     button.btn:disabled {
-      opacity: 0.5;
+      opacity: 0.45;
       cursor: not-allowed;
     }
 
@@ -195,22 +230,22 @@
       flex: 1;
       display: flex;
       flex-direction: column;
-      padding: 1.5rem;
-      max-width: 1000px;
+      padding: 1.25rem 1.5rem;
+      max-width: 1040px;
       width: 100%;
       margin: 0 auto;
-      gap: 1.25rem;
+      gap: 1rem;
     }
 
-    /* Experiment Context Banner */
+    /* Compact Experiment Context Bar */
     .banner {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-color);
-      border-radius: 8px;
-      padding: 1rem 1.25rem;
+      background: var(--surface-workspace);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.75rem 1rem;
       display: flex;
       flex-direction: column;
-      gap: 0.4rem;
+      gap: 0.35rem;
     }
 
     .banner-header {
@@ -222,86 +257,92 @@
     }
 
     .banner h2 {
-      font-size: 0.95rem;
+      font-size: 0.85rem;
       font-weight: 600;
-      color: #fff;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
     }
 
     .metric-badge {
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       font-family: var(--font-mono);
-      background: rgba(16, 185, 129, 0.1);
-      border: 1px solid rgba(16, 185, 129, 0.3);
-      color: #34d399;
-      padding: 0.2rem 0.5rem;
+      background: var(--accent-success-subtle);
+      border: 1px solid rgba(168, 216, 197, 0.3);
+      color: var(--accent-success);
+      padding: 0.15rem 0.45rem;
       border-radius: 4px;
+      font-weight: 500;
     }
 
     .banner p {
-      font-size: 0.85rem;
-      color: var(--text-muted);
+      font-size: 0.78rem;
+      color: var(--text-secondary);
       line-height: 1.45;
     }
 
     /* Alert Banner */
     .alert {
       display: none;
-      padding: 0.85rem 1rem;
-      border-radius: 8px;
-      font-size: 0.85rem;
+      padding: 0.75rem 1rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
       line-height: 1.4;
     }
     .alert-danger {
-      background: rgba(239, 68, 68, 0.12);
+      background: var(--danger-bg);
       border: 1px solid var(--danger);
-      color: #fca5a5;
+      color: #ffb4ba;
     }
 
-    /* Mock Editor Window */
+    /* Editor Workspace Card */
     .editor-card {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-color);
+      background: var(--surface-workspace);
+      border: 1px solid var(--border);
       border-radius: 8px;
       overflow: hidden;
-      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+      box-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.45);
       display: flex;
       flex-direction: column;
       position: relative;
     }
 
     .editor-header {
-      background: #181922;
-      border-bottom: 1px solid var(--border-color);
-      padding: 0.5rem 1rem;
+      background: #131219;
+      border-bottom: 1px solid var(--border);
+      padding: 0.45rem 1rem;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 0.75rem;
       flex-wrap: wrap;
+      min-height: 42px;
     }
 
     .editor-header-left {
       display: flex;
       align-items: center;
       gap: 0.75rem;
+      flex-wrap: wrap;
     }
 
     .editor-tab {
       display: flex;
       align-items: center;
-      gap: 0.5rem;
-      background: var(--bg-surface);
-      border: 1px solid var(--border-color);
+      gap: 0.45rem;
+      background: var(--surface-workspace);
+      border: 1px solid var(--border);
       border-bottom: none;
-      border-radius: 6px 6px 0 0;
-      padding: 0.35rem 0.8rem;
+      border-radius: 5px 5px 0 0;
+      padding: 0.3rem 0.7rem;
       font-family: var(--font-mono);
-      font-size: 0.8rem;
-      color: #f1f5f9;
+      font-size: 0.78rem;
+      color: var(--text-primary);
+      border-top: 2px solid var(--accent-primary);
     }
 
     .editor-tab-icon {
-      color: #38bdf8;
+      color: var(--accent-primary);
+      font-size: 0.85rem;
     }
 
     .task-selector-wrapper {
@@ -311,24 +352,28 @@
     }
 
     .task-selector-label {
-      font-size: 0.75rem;
-      color: var(--text-muted);
+      font-size: 0.72rem;
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 600;
     }
 
     .task-selector {
-      background: var(--bg-surface-elevated);
-      color: var(--text-main);
-      border: 1px solid var(--border-color);
-      padding: 0.25rem 0.6rem;
+      background: var(--surface-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      padding: 0.25rem 0.55rem;
       border-radius: 5px;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-family: var(--font-sans);
       outline: none;
       cursor: pointer;
+      transition: border-color 0.15s ease;
     }
 
     .task-selector:focus {
-      border-color: #38bdf8;
+      border-color: var(--border-focus);
     }
 
     .editor-actions {
@@ -341,27 +386,27 @@
     .editor-body {
       display: flex;
       font-family: var(--font-mono);
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       line-height: 1.6;
       min-height: 380px;
       max-height: 520px;
       position: relative;
-      background: var(--bg-surface);
+      background: var(--surface-workspace);
       overflow-y: auto;
     }
 
     .line-numbers {
-      background: #161720;
-      padding: 1rem 0.75rem;
-      color: #4b4f6b;
+      background: #14131A;
+      padding: 1rem 0.65rem;
+      color: #555064;
       user-select: none;
       text-align: right;
-      border-right: 1px solid var(--border-color);
+      border-right: 1px solid var(--border-subtle);
       font-family: var(--font-mono);
-      font-size: 0.9rem;
+      font-size: 0.85rem;
       line-height: 1.6;
       overflow: hidden;
-      min-width: 44px;
+      min-width: 42px;
     }
 
     .line-numbers span {
@@ -374,10 +419,10 @@
       display: flex;
       flex-direction: column;
       overflow-y: auto;
-      background: var(--bg-surface);
+      background: var(--surface-workspace);
     }
 
-    /* Textarea: Visible, crisp, native editing without transparent text */
+    /* Textarea: Refined native editing with comfortable typography */
     .editor-textarea {
       width: 100%;
       min-height: 180px;
@@ -385,32 +430,33 @@
       margin: 0;
       border: none;
       font-family: var(--font-mono);
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       line-height: 1.6;
       white-space: pre-wrap;
       word-break: break-word;
       tab-size: 4;
       box-sizing: border-box;
       background: transparent;
-      color: #e2e4f0;
-      caret-color: #38bdf8;
+      color: var(--text-primary);
+      caret-color: var(--accent-primary);
       resize: vertical;
       outline: none;
     }
 
     .editor-textarea::selection {
-      background: rgba(99, 102, 241, 0.4);
+      background: rgba(184, 161, 245, 0.28);
       color: #fff;
     }
 
-    /* Dedicated Ghost Text Suggestion Card (Variant A) */
+    /* Seamless Integrated Ghost Text Suggestion (Variant A) */
     .ghost-suggestion-card {
-      margin: 0.5rem 1rem 1rem 1rem;
-      background: rgba(15, 23, 42, 0.85);
-      border: 1.5px dashed var(--cyan-border);
-      border-radius: 8px;
-      padding: 0.75rem 1rem;
-      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+      margin: 0.25rem 0.75rem 0.75rem 0.75rem;
+      background: #14131B;
+      border: 1px solid var(--border);
+      border-left: 2px solid var(--accent-primary);
+      border-radius: 6px;
+      padding: 0.65rem 0.85rem;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
       animation: fadeIn 0.15s ease-out;
     }
 
@@ -419,7 +465,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 0.5rem;
-      margin-bottom: 0.5rem;
+      margin-bottom: 0.45rem;
       flex-wrap: wrap;
     }
 
@@ -427,34 +473,36 @@
       display: inline-flex;
       align-items: center;
       gap: 0.35rem;
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       font-weight: 600;
-      color: #38bdf8;
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.25);
-      padding: 0.2rem 0.55rem;
+      color: var(--accent-primary);
+      background: var(--accent-primary-subtle);
+      border: 1px solid rgba(184, 161, 245, 0.25);
+      padding: 0.15rem 0.45rem;
       border-radius: 4px;
+      letter-spacing: 0.02em;
     }
 
     .ghost-keys {
-      font-size: 0.75rem;
-      color: var(--text-muted);
+      font-size: 0.72rem;
+      color: var(--text-secondary);
     }
 
     .ghost-card-content {
-      background: rgba(2, 6, 23, 0.4);
-      border: 1px solid rgba(56, 189, 248, 0.15);
-      border-radius: 6px;
-      padding: 0.65rem 0.85rem;
-      margin-bottom: 0.65rem;
+      background: rgba(16, 17, 22, 0.65);
+      border: 1px solid var(--border-subtle);
+      border-radius: 5px;
+      padding: 0.55rem 0.75rem;
+      margin-bottom: 0.55rem;
     }
 
     .ghost-text {
-      color: #7dd3fc !important;
-      font-style: italic;
+      color: var(--accent-primary) !important;
+      opacity: 0.85;
+      font-style: normal;
       font-family: var(--font-mono);
-      font-size: 0.88rem;
-      line-height: 1.55;
+      font-size: 0.85rem;
+      line-height: 1.6;
       white-space: pre-wrap;
       word-break: break-word;
     }
@@ -462,55 +510,57 @@
     .ghost-card-footer {
       display: flex;
       align-items: center;
-      gap: 0.5rem;
+      gap: 0.45rem;
     }
 
     /* Editor Toolbar / Interaction Bar */
     .editor-footer-bar {
-      background: #181922;
-      border-top: 1px solid var(--border-color);
-      padding: 0.5rem 1rem;
+      background: #131219;
+      border-top: 1px solid var(--border);
+      padding: 0.45rem 1rem;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 0.75rem;
       flex-wrap: wrap;
       z-index: 5;
+      min-height: 38px;
     }
 
     .ghost-hint-bar {
       display: inline-flex;
       align-items: center;
-      gap: 0.6rem;
-      font-size: 0.78rem;
+      gap: 0.55rem;
+      font-size: 0.76rem;
       font-family: var(--font-sans);
       flex-wrap: wrap;
     }
 
     .kbd {
-      background: #12131a;
-      border: 1px solid #4b4f6b;
+      background: #111016;
+      border: 1px solid var(--border);
       border-radius: 3px;
       padding: 0.1rem 0.35rem;
       font-family: var(--font-mono);
-      font-size: 0.7rem;
-      color: #a5b4fc;
+      font-size: 0.68rem;
+      color: var(--accent-primary);
+      font-weight: 500;
     }
 
-    /* Slash Menu Palette (Variant B) */
+    /* Command Palette / Slash Menu (Variant B) */
     .slash-menu {
       position: absolute;
       top: 60px;
       left: 60px;
-      background: #1c1d29;
-      border: 1px solid #38bdf8;
-      border-radius: 8px;
-      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7);
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6);
       z-index: 50;
-      width: 340px;
+      width: 320px;
       max-width: calc(100% - 20px);
       overflow: hidden;
-      animation: fadeIn 0.15s ease-out;
+      animation: fadeIn 0.12s ease-out;
     }
 
     @keyframes fadeIn {
@@ -519,57 +569,59 @@
     }
 
     .slash-menu-header {
-      padding: 0.5rem 0.75rem;
-      background: #242637;
-      border-bottom: 1px solid var(--border-color);
-      font-size: 0.75rem;
-      color: #94a3b8;
+      padding: 0.45rem 0.75rem;
+      background: #1C1B25;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.72rem;
+      color: var(--text-secondary);
       font-family: var(--font-sans);
       display: flex;
       justify-content: space-between;
+      letter-spacing: 0.02em;
     }
 
     .slash-item {
-      padding: 0.65rem 0.85rem;
+      padding: 0.55rem 0.75rem;
       display: flex;
       align-items: center;
       justify-content: space-between;
       cursor: pointer;
       font-family: var(--font-sans);
-      font-size: 0.85rem;
-      color: #cbd5e1;
-      border-left: 3px solid transparent;
-      transition: background 0.1s ease;
+      font-size: 0.82rem;
+      color: var(--text-primary);
+      border-left: 2px solid transparent;
+      transition: background 0.1s ease, border-color 0.1s ease;
     }
 
     .slash-item:hover, .slash-item.active {
-      background: #2e3146;
+      background: rgba(184, 161, 245, 0.12);
       color: #fff;
-      border-left-color: #38bdf8;
+      border-left-color: var(--accent-primary);
     }
 
     .slash-item-desc {
-      font-size: 0.75rem;
-      color: var(--text-muted);
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      margin-top: 0.1rem;
     }
 
-    /* Thinking state spinner */
+    /* Thinking State Spinner */
     .thinking-state {
-      color: #38bdf8;
-      font-style: italic;
+      color: var(--accent-primary);
+      font-size: 0.78rem;
       display: inline-flex;
       align-items: center;
-      gap: 0.5rem;
-      padding: 0.2rem 0;
+      gap: 0.45rem;
+      padding: 0.15rem 0;
     }
 
     .spinner {
       display: inline-block;
-      width: 12px;
-      height: 12px;
-      border: 2px solid rgba(56, 189, 248, 0.3);
+      width: 11px;
+      height: 11px;
+      border: 2px solid rgba(184, 161, 245, 0.25);
       border-radius: 50%;
-      border-top-color: #38bdf8;
+      border-top-color: var(--accent-primary);
       animation: spin 0.7s linear infinite;
     }
 
@@ -589,16 +641,16 @@
     }
 
     .toast {
-      background: #064e3b;
-      border: 1px solid #059669;
-      color: #a7f3d0;
-      padding: 0.85rem 1.25rem;
-      border-radius: 8px;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      background: #141f1a;
+      border: 1px solid rgba(168, 216, 197, 0.35);
+      color: var(--accent-success);
+      padding: 0.75rem 1.15rem;
+      border-radius: 6px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
       display: flex;
       align-items: center;
-      gap: 0.75rem;
-      font-size: 0.9rem;
+      gap: 0.65rem;
+      font-size: 0.82rem;
       font-weight: 500;
       animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
     }
@@ -613,15 +665,15 @@
       header {
         flex-direction: column;
         align-items: flex-start;
-        gap: 0.75rem;
-        padding: 0.75rem 1rem;
+        gap: 0.65rem;
+        padding: 0.65rem 1rem;
       }
       .experiment-controls {
         width: 100%;
         justify-content: space-between;
       }
       main {
-        padding: 1rem 0.75rem;
+        padding: 0.85rem 0.75rem;
       }
       .slash-menu {
         left: 10px;
@@ -634,9 +686,12 @@
 
   <header>
     <div class="brand">
-      <span class="brand-icon">⚔️</span>
+      <span class="brand-symbol">⚔</span>
       <span class="brand-title">Toggle Wars</span>
-      <span class="brand-subtitle">Flagsmith A/B Experiment</span>
+      <span class="brand-status-indicator">
+        <span class="brand-status-dot"></span>
+        <span>Live Experiment</span>
+      </span>
     </div>
 
     <div class="experiment-controls">
@@ -647,7 +702,7 @@
         UID: <span id="uidShort">--------</span>
       </div>
       <button id="btnNewUser" class="btn" title="Generate fresh UUID and fetch a new assignment">
-        <span>🔄</span> New User
+        <span>↻</span> New User
       </button>
     </div>
   </header>
@@ -684,11 +739,11 @@
               <option value="greet_user">greet_user (User greeting)</option>
               <option value="multiply">multiply (Two numbers)</option>
             </select>
-            <span id="taskMismatchNotice" class="task-mismatch-notice" style="display: none; font-size: 0.72rem; color: #f59e0b; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.3); padding: 0.15rem 0.5rem; border-radius: 4px; margin-left: 0.4rem;"></span>
+            <span id="taskMismatchNotice" class="task-mismatch-notice" style="display: none; font-size: 0.72rem; color: #E5C07B; background: var(--warning-bg); border: 1px solid rgba(229, 192, 123, 0.3); padding: 0.15rem 0.5rem; border-radius: 4px; margin-left: 0.4rem;"></span>
           </div>
         </div>
         <div class="editor-actions">
-          <span id="editorStatusHint" style="font-size: 0.75rem; color: var(--text-muted);"></span>
+          <span id="editorStatusHint" style="font-size: 0.72rem; color: var(--text-secondary);"></span>
         </div>
       </div>
 
@@ -763,7 +818,7 @@
       <!-- Interaction Slot / Status Footer -->
       <div class="editor-footer-bar" id="interactionSlot">
         <div id="footerControls"></div>
-        <div id="footerStatus" style="font-size: 0.75rem; color: var(--text-muted);"></div>
+        <div id="footerStatus" style="font-size: 0.72rem; color: var(--text-secondary);"></div>
       </div>
     </div>
   </main>
@@ -1262,7 +1317,7 @@ assert multiply(-2, 5) == -10
       }
 
       if (isAccepted) {
-        footerControls.innerHTML = `<span style="color: var(--success); font-size: 0.8rem; font-weight: 500;">✓ AI suggestion accepted and inserted.</span>`;
+        footerControls.innerHTML = `<span style="color: var(--accent-success); font-size: 0.78rem; font-weight: 500;">✓ AI suggestion accepted and inserted.</span>`;
         if (hint) hint.textContent = "✓ AI suggestion accepted";
         return;
       }
@@ -1270,7 +1325,7 @@ assert multiply(-2, 5) == -10
       // Bug 2: Show concise, honest message for unsupported tasks
       if (analysis.isUnsupported) {
         footerControls.innerHTML = `
-          <div class="ghost-hint-bar" style="color: #f59e0b;">
+          <div class="ghost-hint-bar" style="color: var(--warning);">
             <span>⚠️</span>
             <span id="unsupportedTaskMsg" style="font-weight: 500;">This task isn't supported in the demo yet. Select a supported task to try its AI completion.</span>
           </div>
@@ -1283,8 +1338,8 @@ assert multiply(-2, 5) == -10
       if (isDismissed && currentTask && dismissedTaskKey === currentTask.key && !isTaskCompletedInCode(currentTask, textarea.value)) {
         footerControls.innerHTML = `
           <div class="ghost-hint-bar">
-            <span style="color: var(--text-muted);">Suggestion dismissed for ${escapeHtml(currentTask.name)}</span>
-            <button id="btnRestoreGhost" class="btn btn-subtle" style="font-size: 0.75rem; padding: 0.2rem 0.5rem;">
+            <span style="color: var(--text-secondary);">Suggestion dismissed for ${escapeHtml(currentTask.name)}</span>
+            <button id="btnRestoreGhost" class="btn btn-subtle" style="font-size: 0.74rem; padding: 0.2rem 0.5rem;">
               Restore suggestion
             </button>
           </div>
@@ -1304,14 +1359,14 @@ assert multiply(-2, 5) == -10
       if (hasGhostSuggestionAvailable() && currentTask) {
         footerControls.innerHTML = `
           <div class="ghost-hint-bar">
-            <span style="color: #38bdf8; font-weight: 500;">💡 Suggestion available for ${escapeHtml(currentTask.name)}:</span>
+            <span style="color: var(--accent-primary); font-weight: 500;">💡 Suggestion available for ${escapeHtml(currentTask.name)}:</span>
             <span><span class="kbd">Tab</span> Accept</span>
             <span><span class="kbd">Esc</span> Dismiss</span>
           </div>
         `;
         if (hint) hint.textContent = "Inline suggestion active";
       } else {
-        footerControls.innerHTML = `<span style="color: var(--text-muted); font-size: 0.8rem;">Type Python code. Tab for indentation.</span>`;
+        footerControls.innerHTML = `<span style="color: var(--text-secondary); font-size: 0.78rem;">Type Python code. Tab for indentation.</span>`;
         if (hint) hint.textContent = "Ready";
       }
     }
@@ -1324,18 +1379,18 @@ assert multiply(-2, 5) == -10
       const currentTask = analysis.supportedTask;
 
       if (isAccepted) {
-        footerControls.innerHTML = `<span style="color: var(--success); font-size: 0.8rem; font-weight: 500;">✓ AI suggestion accepted and inserted.</span>`;
+        footerControls.innerHTML = `<span style="color: var(--accent-success); font-size: 0.78rem; font-weight: 500;">✓ AI suggestion accepted and inserted.</span>`;
         if (hint) hint.textContent = "✓ AI suggestion accepted";
         return;
       }
 
       if (analysis.isUnsupported) {
         footerControls.innerHTML = `
-          <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
-            <button id="btnOpenSlash" class="btn btn-primary" style="padding: 0.25rem 0.65rem; font-size: 0.75rem;">
+          <div style="display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap;">
+            <button id="btnOpenSlash" class="btn btn-primary" style="padding: 0.25rem 0.65rem; font-size: 0.74rem;">
               ⚡ Open /ai Menu
             </button>
-            <span id="unsupportedTaskMsg" style="color: #f59e0b; font-size: 0.78rem; font-weight: 500;">
+            <span id="unsupportedTaskMsg" style="color: var(--warning); font-size: 0.76rem; font-weight: 500;">
               ⚠️ This task isn't supported in the demo yet. Select a supported task to try its AI completion.
             </span>
           </div>
@@ -1351,11 +1406,11 @@ assert multiply(-2, 5) == -10
 
       const taskLabel = currentTask ? ` for ${currentTask.name}` : "";
       footerControls.innerHTML = `
-        <div style="display: flex; align-items: center; gap: 0.6rem;">
-          <button id="btnOpenSlash" class="btn btn-primary" style="padding: 0.25rem 0.65rem; font-size: 0.75rem;">
+        <div style="display: flex; align-items: center; gap: 0.55rem;">
+          <button id="btnOpenSlash" class="btn btn-primary" style="padding: 0.25rem 0.65rem; font-size: 0.74rem;">
             ⚡ Open /ai Menu${escapeHtml(taskLabel)}
           </button>
-          <span style="color: var(--text-muted); font-size: 0.78rem;">Or type <span class="kbd">/ai</span> inside editor</span>
+          <span style="color: var(--text-secondary); font-size: 0.76rem;">Or type <span class="kbd">/ai</span> inside editor</span>
         </div>
       `;
       if (hint) hint.textContent = "Type /ai to trigger";
