@@ -37,10 +37,10 @@ To keep the experiment focused strictly on the **interaction model** rather than
 
 ```mermaid
 flowchart LR
-    Client["Browser Frontend\n(Vanilla JS, HTML5, CSS)"] -->|1. GET /api/variant?uid=...| Backend["Flask Application\n(app.py)"]
-    Client -->|3. POST /api/event\n{uid, first_ai_used}| Backend
-    Backend -->|Flagsmith Python SDK v6.7.0\nget_experiment_flag()| Flagsmith["Flagsmith Edge API\n(ai_ui_variant flag)"]
-    Backend -->|track_event('first_ai_used')| Flagsmith
+    Client["Browser Frontend<br/>(Vanilla JS, HTML5, CSS)"] -->|"1. GET /api/variant?uid=..."| Backend["Flask Application<br/>(app.py)"]
+    Client -->|"3. POST /api/event<br/>{uid, first_ai_used}"| Backend
+    Backend -->|"Flagsmith Python SDK v6.7.0<br/>get_experiment_flag()"| Flagsmith["Flagsmith Edge API<br/>(ai_ui_variant flag)"]
+    Backend -->|"track_event('first_ai_used')"| Flagsmith
 ```
 
 - **Backend:** Python 3.11 + Flask
@@ -257,11 +257,4 @@ As required by the PRD, the following known trade-offs are documented:
 2. **Fetch-Time Exposure Logging:** Exposure is recorded when the frontend calls `/api/variant`, not after verified visual DOM painting.
 3. **Illustrative Simulation Rates:** Synthetic rates (38% vs 24%) model assumed developer behavior for pipeline validation and hackathon demonstrations; they do not constitute human evidence.
 
----
 
-## 12. Next Steps (Post-Hackathon)
-
-- [ ] Deploy prototype to cloud hosting (e.g., Render) for organic multi-user trial.
-- [ ] Implement client-side render beaconing (`navigator.sendBeacon`) for post-render exposure tracking.
-- [ ] Connect Redis or PostgreSQL for durable distributed conversion deduplication.
-- [ ] Add secondary metrics: time-to-first-acceptance and suggestion retention rate.
