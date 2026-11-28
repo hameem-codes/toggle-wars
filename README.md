@@ -7,11 +7,20 @@
 
 > An experiment comparing automatic Ghost Text suggestions with an explicitly invoked AI Slash Menu to understand which interaction leads to higher first successful AI acceptance.
 
-![Toggle Wars — Editor Workspace with AI Inline Suggestion](screenshots/redesign/01_ghost_text_suggestion.png)
+---
+
+## Demo Video
+
+[![Watch the Toggle Wars Demo Video](https://img.youtube.com/vi/0Ps4kcz-_Rw/maxresdefault.jpg)](https://youtu.be/0Ps4kcz-_Rw)
+
+> 📺 **Watch the Technical Walkthrough on YouTube:** [https://youtu.be/0Ps4kcz-_Rw](https://youtu.be/0Ps4kcz-_Rw)  
+> *A 3-minute technical demonstration showcasing Variant A (proactive Ghost Text) and Variant B (on-demand `/ai` Slash Menu), dynamic Flagsmith multivariate assignment with identity generation, live conversion tracking (`first_ai_used`), and authentic cloud dashboard telemetry.*
 
 ---
 
 ## At a Glance
+
+![Toggle Wars — Editor Workspace with AI Inline Suggestion](screenshots/redesign/01_ghost_text_suggestion.png)
 
 | Item | Value |
 |---|---|
@@ -30,10 +39,11 @@
 
 ## Table of Contents
 
+- [Demo Video](#demo-video)
 - [Quick Start](#quick-start)
 - [What This Project Demonstrates](#what-this-project-demonstrates)
 - [At a Glance](#at-a-glance)
-- [Experiment Design & Variants](#experiment-design--variants)
+- [Experiment Design and Variants](#experiment-design-and-variants)
 - [How We Use Flagsmith](#how-we-use-flagsmith)
 - [Live Experiment Evidence](#live-experiment-evidence)
 - [100% Rollout Mechanism Verification](#100-rollout-mechanism-verification)
@@ -91,7 +101,7 @@ Toggle Wars was engineered for the **Flagsmith Experimentation Hackathon (Track 
 
 ---
 
-## Experiment Design & Variants
+## Experiment Design and Variants
 
 Both variants provide capability parity across identical deterministic programming tasks (`calculate_discount`, `calculate_total`, `filter_even_numbers`, `find_max`, `greet_user`).
 
@@ -283,16 +293,17 @@ To safely prove the architectural capability of instant 100% rollout without alt
 
 ### Hackathon Video Walkthrough
 
-A complete 2.5-minute technical demonstration walk-through is included directly in the repository:
+A complete 3-minute technical demonstration walk-through is available on YouTube and included directly in the repository:
 
-- **File Location:** [`screenshots/demo/toggle_wars_hackathon_demo.webm`](screenshots/demo/toggle_wars_hackathon_demo.webm)
-- **Format:** WebM video (playable directly in Chrome, Firefox, Edge, or VLC).
+- **YouTube Video:** [https://youtu.be/0Ps4kcz-_Rw](https://youtu.be/0Ps4kcz-_Rw)
+- **Local File Location:** [`screenshots/demo/toggle_wars_hackathon_demo.webm`](screenshots/demo/toggle_wars_hackathon_demo.webm)
+- **Format:** HD Video (YouTube) / WebM (local repository backup)
 - **Key Walkthrough Stages:**
   1. Experiment introduction and research hypothesis.
   2. Variant A walkthrough: proactive suggestion generation, keyboard dismissal, and <kbd>Tab</kbd> acceptance.
   3. Variant B walkthrough: `/ai` command palette lifecycle, arrow-key navigation, and command insertion.
   4. Conversion toast confirming `first_ai_used` dispatch to Flagsmith.
-  5. Flagsmith experiment configuration and synthetic verification walkthrough.
+  5. Flagsmith experiment configuration and live dashboard telemetry.
 
 ### Application Visual Evidence
 
